@@ -1,0 +1,580 @@
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+
+const C = {
+  bg: "#060b14", card: "#0d1420", card2: "#111d2e", bdr: "#1a2744",
+  cyan: "#22d3ee", cyanD: "rgba(34,211,238,0.1)",
+  amber: "#f59e0b", amberD: "rgba(245,158,11,0.1)",
+  red: "#ef4444", redD: "rgba(239,68,68,0.08)",
+  green: "#10b981", greenD: "rgba(16,185,129,0.1)",
+  purple: "#a78bfa", purpleD: "rgba(167,139,250,0.1)",
+  t1: "#f1f5f9", t2: "#94a3b8", t3: "#475569",
+};
+
+/* ── KaTeX ── */
+function useKatex() {
+  const [r, setR] = useState(!!window.katex);
+  useEffect(() => {
+    if (window.katex) return;
+    const css = document.createElement("link"); css.rel = "stylesheet";
+    css.href = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js";
+    js.onload = () => setR(true); document.head.appendChild(js);
+  }, []); return r;
+}
+function Tex({ children, display, color }) {
+  const ref = useRef(null); const ok = useKatex();
+  useEffect(() => {
+    if (!ok || !ref.current || !window.katex) return;
+    try { window.katex.render(children, ref.current, { displayMode: !!display, throwOnError: false }); } catch {}
+  }, [children, display, ok]);
+  return <span ref={ref} style={{ color: color || C.t1, lineHeight: display ? 2.2 : 1.6, overflowX: "auto", display: display ? "block" : "inline", textAlign: display ? "center" : undefined }} />;
+}
+
+/* ── Sources ── */
+const SRC = {
+  luasPanen25: ["BPS Angka Tetap 2025", "https://www.bps.go.id/en/pressrelease/2026/02/02/2545/luas-panen-padi-pada-tahun-2025-mencapai-sekitar-11-32-juta-hektare-dengan-produksi-padi-sebanyak-60-21-juta-ton-gabah-kering-giling--gkg-.html"],
+  skgb: ["SKGB 2025 — BPS", "https://sumbabaratdayakab.bps.go.id/id/news/2025/08/01/116/survei-konversi-gabah-beras--skgb--2025.html"],
+  penduduk: ["BPS DTSEN v3", "https://news.detik.com/berita/d-8209414/bps-catat-jumlah-penduduk-indonesia-naik-kini-287-6-juta-jiwa"],
+  konsumsi: ["Bapanas 2024", "https://badanpangan.go.id/blog/post/indonesia-raih-swasembada-beras-bapanas-ungkap-tiga-indikatornya"],
+  dUSDA: ["USDA Grain & Feed 2024", "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Grain+and+Feed+Update_Jakarta_Indonesia_ID2024-0045"],
+  dBapanas: ["Bapanas — NFA", "https://badanpangan.go.id/blog/post/indonesia-raih-swasembada-beras-bapanas-ungkap-tiga-indikatornya"],
+  konversi: ["Litbang Pertanian", "https://ejurnal.litbang.pertanian.go.id/index.php/jti/article/view/5708"],
+  sensus: ["Sensus Pertanian 2023", "https://www.bps.go.id/en/pressrelease/2023/12/04/2050/hasil-pencacahan-lengkap-sensus-pertanian-2023---tahap-i.html"],
+  impor24: ["BPS/Detik Finance", "https://finance.detik.com/berita-ekonomi-bisnis/d-7733469/beras-impor-vietnam-india-4-5-juta-ton-banjiri-ri"],
+  stok: ["Bapanas Apr 2026", "https://badanpangan.go.id/blog/post/bapanas-stok-cadangan-beras-pemerintah-46-juta-ton-ketersediaan-pangan-pokok-lainnya-juga-surplus-dan-aman"],
+  loss: ["Suryana 2024", "https://scholar.google.com/scholar?q=Reducing+post-harvest+loss+waste+rice+supply+chain+Indonesia+Suryana+2024"],
+  biaya: ["Katadata / CIPS", "https://katadata.co.id/berita/industri/6410feaf9143e/harga-beras-cetak-rekor-biaya-produksi-jauh-lebih-tinggi-dari-vietnam"],
+  prodBPS: ["BPS Feb 2026", "https://www.bps.go.id/en/pressrelease/2026/02/02/2545/luas-panen-padi-pada-tahun-2025-mencapai-sekitar-11-32-juta-hektare-dengan-produksi-padi-sebanyak-60-21-juta-ton-gabah-kering-giling--gkg-.html"],
+  lajuPenduduk: ["BPS Proyeksi", "https://pusatdata.kontan.co.id/infografik/111/Perkembangan-Jumlah-Penduduk-Indonesia-2015-2025"],
+  harga: ["Bisnis Mar 2026", "https://foto.bisnis.com/view/20260402/1963827/harga-beras-naik-sepanjang-maret-2026-premium-tembus-rp17-250-kg"],
+  turun2026: ["Detik Apr 2026", "https://finance.detik.com/berita-ekonomi-bisnis/d-8425045/380-ribu-ton-melayang-produksi-beras-ri-melemah-panen-ikut-menyusut"],
+};
+function Src({ k }) { const d = SRC[k]; if (!d) return null; return <a href={d[1]} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 8.5, color: C.cyan, background: C.cyanD, padding: "1.5px 6px", borderRadius: 3, textDecoration: "none", border: `1px solid ${C.cyan}20`, marginLeft: 4, verticalAlign: "middle", whiteSpace: "nowrap" }}>🔗 {d[0]}</a>; }
+
+/* ── UI Components ── */
+function Sl({ label, unit, value, min, max, step, onChange, color = C.cyan, sub, src }) {
+  const pct = ((value - min) / (max - min)) * 100;
+  return (
+    <div style={{ marginBottom: 13 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2, flexWrap: "wrap", gap: 3 }}>
+        <span style={{ fontSize: 11, color: C.t2 }}>{label}{src && <Src k={src} />}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color, fontFamily: "'Space Mono',monospace" }}>
+          {step < 0.1 ? value.toFixed(2) : step < 1 ? value.toFixed(1) : value.toFixed(0)} <span style={{ fontSize: 9, color: C.t3, fontWeight: 400 }}>{unit}</span>
+        </span>
+      </div>
+      {sub && <div style={{ fontSize: 9.5, color: C.t3, marginBottom: 2, fontStyle: "italic" }}>{sub}</div>}
+      <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(parseFloat(e.target.value))}
+        style={{ width: "100%", height: 5, appearance: "none", background: `linear-gradient(90deg,${color} ${pct}%,${C.bdr} ${pct}%)`, borderRadius: 3, outline: "none", cursor: "pointer" }} />
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: C.t3, marginTop: 1 }}><span>{step < 1 ? min.toFixed(1) : min}</span><span>{step < 1 ? max.toFixed(1) : max}</span></div>
+    </div>
+  );
+}
+
+function Box({ title, icon, children }) {
+  return <div style={{ background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 14, padding: "18px 16px 14px", marginBottom: 14 }}>
+    {title && <h3 style={{ fontSize: 13, color: C.cyan, margin: "0 0 12px", textTransform: "uppercase", letterSpacing: 1.5, fontWeight: 700 }}>{icon} {title}</h3>}
+    {children}
+  </div>;
+}
+
+function Narasi({ children }) {
+  return <div style={{ fontSize: 12.5, color: C.t2, lineHeight: 1.85, marginBottom: 12 }}>{children}</div>;
+}
+
+function Callout({ color, icon, title, children }) {
+  const bg = color === C.red ? C.redD : color === C.amber ? C.amberD : color === C.green ? C.greenD : C.cyanD;
+  return <div style={{ padding: "10px 12px", background: bg, borderRadius: 8, border: `1px solid ${color}22`, fontSize: 11.5, color: C.t2, lineHeight: 1.7, marginBottom: 10 }}>
+    <strong style={{ color }}>{icon} {title}</strong><br />{children}
+  </div>;
+}
+
+function TexBlock({ tex, resultTex, color = C.cyan, explain }) {
+  return <div style={{ background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: "12px 14px", marginBottom: 8, overflowX: "auto" }}>
+    <div style={{ marginBottom: resultTex ? 4 : 0 }}><Tex display>{tex}</Tex></div>
+    {resultTex && <div style={{ borderTop: `1px solid ${C.bdr}`, paddingTop: 6, marginTop: 4 }}><Tex display color={color}>{resultTex}</Tex></div>}
+    {explain && <div style={{ fontSize: 10.5, color: C.t3, marginTop: 6, lineHeight: 1.6, fontStyle: "italic", borderTop: `1px dashed ${C.bdr}`, paddingTop: 6 }}>{explain}</div>}
+  </div>;
+}
+
+function Met({ title, value, unit, color, icon, src, note }) {
+  return <div style={{ background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: "10px 12px", borderLeft: `3px solid ${color}`, flex: 1, minWidth: 120 }}>
+    <div style={{ fontSize: 9.5, color: C.t3, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 4 }}>{icon} {title}</div>
+    <div style={{ fontSize: 18, fontWeight: 800, color, fontFamily: "'Space Mono',monospace", lineHeight: 1.1 }}>{value} <span style={{ fontSize: 9, fontWeight: 400, color: C.t2 }}>{unit}</span></div>
+    {note && <div style={{ fontSize: 9, color: C.t3, marginTop: 2, fontStyle: "italic" }}>{note}</div>}
+    {src && <div style={{ marginTop: 3 }}><Src k={src} /></div>}
+  </div>;
+}
+
+function Gauge({ ssr, label }) {
+  const pct = Math.min(Math.max(((ssr - 0.6) / 0.8) * 100, 0), 100);
+  const col = ssr >= 1.2 ? C.green : ssr >= 1.0 ? C.amber : C.red;
+  const st = ssr >= 1.2 ? "Buffer ✅" : ssr >= 1.0 ? "Marginal ⚠️" : "Defisit ❌";
+  return <div style={{ textAlign: "center", flex: 1, minWidth: 130 }}>
+    <div style={{ fontSize: 10, color: C.t3, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>{label}</div>
+    <svg viewBox="0 0 160 88" style={{ width: 130, height: 72 }}>
+      <path d="M 10 78 A 70 70 0 0 1 150 78" fill="none" stroke={C.bdr} strokeWidth="9" strokeLinecap="round" />
+      <path d="M 10 78 A 70 70 0 0 1 150 78" fill="none" stroke={col} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${pct * 2.2} 220`} style={{ transition: "stroke-dasharray 0.5s" }} />
+    </svg>
+    <div style={{ marginTop: -18, fontSize: 20, fontWeight: 800, color: col, fontFamily: "'Space Mono',monospace" }}>{(ssr * 100).toFixed(1)}%</div>
+    <div style={{ fontSize: 10, fontWeight: 600, color: col, marginTop: 2 }}>{st}</div>
+  </div>;
+}
+
+const HIST = [
+  { y: "2020", p: 31.33, imp: 0.36 }, { y: "2021", p: 31.36, imp: 0.41 },
+  { y: "2022", p: 31.54, imp: 0.43 }, { y: "2023", p: 31.10, imp: 3.06 },
+  { y: "2024", p: 30.63, imp: 4.52 },
+];
+
+export default function App() {
+  const [sb, setSb] = useState(false);
+  const [dMode, setDMode] = useState("usda");
+  const [v, setV] = useState({ A: 11.35, Y: 5.31, rSKGB: 64.12, sG: 7.3, sB: 3.3, N: 287.6, k: 92.1, dU: 37.8, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 });
+  const se = useCallback((k) => (val) => setV(p => ({ ...p, [k]: val })), []);
+
+  const m = useMemo(() => {
+    const rE = (v.rSKGB / 100) * (1 - v.sG / 100) * (1 - v.sB / 100);
+    const gkg = v.A * v.Y; const pB = gkg * rE;
+    const dBPS = v.N * v.k / 1000; const d = dMode === "usda" ? v.dU : dBPS;
+    const margin = pB - d; const ssr = pB / d;
+    const nL = (v.konv - v.cetak) / 1000;
+    const pL = nL * v.Y * rE; const pA = (v.N * v.gP / 100) * v.k / 1e6;
+    const pr = pL + pA;
+    const lR = gkg * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
+    const yA = v.A * v.dY * rE;
+    const n = v.h; const aF = v.A - nL * n;
+    const bau = aF * (v.Y + 0.04 * n) * rE;
+    const ref = aF * (v.Y + v.dY * n) * rE;
+    const refL = ref + lR;
+    const nF = v.N * Math.pow(1 + v.gP / 100, n);
+    const dFb = nF * v.k / 1000; const dFu = v.dU * Math.pow(1 + v.gP / 100, n) * 0.98;
+    const dF = dMode === "usda" ? dFu : dFb;
+    return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, yA, aF, bau, ref, refL, nF, dF };
+  }, [v, dMode]);
+
+  return (
+    <div style={{ fontFamily: "'DM Sans',system-ui,sans-serif", background: C.bg, color: C.t1, minHeight: "100vh" }}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+      {sb && <div onClick={() => setSb(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 90 }} />}
+
+      {/* ── Sidebar ── */}
+      <div style={{ position: "fixed", top: 0, right: sb ? 0 : -320, width: 300, height: "100%", background: C.card, borderLeft: `1px solid ${C.bdr}`, zIndex: 100, overflowY: "auto", padding: "14px 12px", transition: "right 0.3s", boxShadow: sb ? "-4px 0 20px rgba(0,0,0,0.5)" : "none" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 800, color: C.cyan, margin: 0 }}>⚙️ Atur Variabel</h3>
+          <button onClick={() => setSb(false)} style={{ background: "none", border: "none", color: C.t2, fontSize: 20, cursor: "pointer" }}>✕</button>
+        </div>
+        <div style={{ fontSize: 10.5, color: C.t2, lineHeight: 1.5, marginBottom: 12, padding: "8px 10px", background: C.card2, borderRadius: 8 }}>
+          Geser slider untuk mengubah asumsi. Semua angka di dashboard akan berubah secara otomatis (real-time). Klik tombol 🔗 untuk membuka sumber data.
+        </div>
+
+        <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "6px 0 6px" }}>🌾 Sisi Produksi (Supply)</div>
+        <Sl label="Luas Panen (A)" unit="jt ha" value={v.A} min={8} max={14} step={0.05} onChange={se("A")} src="luasPanen25" sub="Total area sawah yang dipanen dalam setahun" />
+        <Sl label="Produktivitas (Y)" unit="ton/ha" value={v.Y} min={4} max={7} step={0.01} onChange={se("Y")} color={C.amber} src="luasPanen25" sub="Rata-rata GKG yang dihasilkan per hektare" />
+        <Sl label="Rendemen SKGB" unit="%" value={v.rSKGB} min={55} max={70} step={0.1} onChange={se("rSKGB")} color={C.purple} src="skgb" sub="Konversi fisik GKG → beras di penggilingan" />
+        <Sl label="Susut GKG" unit="%" value={v.sG} min={3} max={15} step={0.1} onChange={se("sG")} color={C.red} sub="Porsi GKG untuk benih, pakan, industri, susut simpan" />
+        <Sl label="Susut Beras" unit="%" value={v.sB} min={1} max={10} step={0.1} onChange={se("sB")} color={C.red} sub="Beras tercecer & penggunaan non-pangan" />
+
+        <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>🍚 Sisi Konsumsi (Demand)</div>
+        <Sl label="Penduduk (N)" unit="juta" value={v.N} min={270} max={310} step={0.1} onChange={se("N")} src="penduduk" sub="Jumlah penduduk Indonesia" />
+        <Sl label="Konsumsi/kapita (k)" unit="kg/thn" value={v.k} min={70} max={110} step={0.1} onChange={se("k")} color={C.amber} src="konsumsi" sub="Konsumsi langsung (RT + makan luar)" />
+        <Sl label="USDA Total Utilization" unit="jt ton" value={v.dU} min={30} max={45} step={0.1} onChange={se("dU")} color={C.red} src="dUSDA" sub="Konsumsi total termasuk waste, feed, seed" />
+
+        <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>⚠️ Faktor Struktural</div>
+        <Sl label="Konversi Lahan" unit="rb ha/thn" value={v.konv} min={20} max={150} step={0.5} onChange={se("konv")} color={C.red} src="konversi" sub="Sawah yang berubah jadi permukiman/industri" />
+        <Sl label="Cetak Sawah Baru" unit="rb ha/thn" value={v.cetak} min={5} max={80} step={0.5} onChange={se("cetak")} color={C.green} sub="Sawah baru yang dibuat pemerintah" />
+        <Sl label="Pertumbuhan Penduduk" unit="%/thn" value={v.gP} min={0.5} max={2} step={0.01} onChange={se("gP")} color={C.amber} src="lajuPenduduk" />
+
+        <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>🔧 Skenario Solusi</div>
+        <Sl label="Post-Harvest Loss Saat Ini" unit="%" value={v.lN} min={5} max={25} step={0.5} onChange={se("lN")} color={C.red} src="loss" sub="% GKG yang hilang saat panen → konsumen" />
+        <Sl label="Target Loss" unit="%" value={v.lT} min={3} max={15} step={0.5} onChange={se("lT")} color={C.green} sub="Target realistis (Vietnam/Thailand ~8%)" />
+        <Sl label="Kenaikan Yield/thn" unit="ton/ha" value={v.dY} min={0.02} max={0.25} step={0.01} onChange={se("dY")} sub="Historis: 0,04 — Target reformasi: 0,12" />
+        <Sl label="Horizon Proyeksi" unit="tahun" value={v.h} min={1} max={15} step={1} onChange={se("h")} />
+
+        <button onClick={() => setV({ A:11.35,Y:5.31,rSKGB:64.12,sG:7.3,sB:3.3,N:287.6,k:92.1,dU:37.8,konv:96.5,cetak:25,gP:1.09,lN:15,lT:8,dY:0.12,h:5 })}
+          style={{ width: "100%", padding: "10px", background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 8, color: C.t2, fontSize: 11, cursor: "pointer", marginTop: 12 }}>↺ Reset ke Default</button>
+      </div>
+
+      {/* ── Header ── */}
+      <div style={{ background: `linear-gradient(135deg,${C.bg},${C.card2})`, borderBottom: `1px solid ${C.bdr}`, padding: "18px 16px 14px", position: "sticky", top: 0, zIndex: 50 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <div style={{ fontSize: 10, color: C.cyan, textTransform: "uppercase", letterSpacing: 2, fontWeight: 700 }}>#SemuaBisaDihitung</div>
+            <h1 style={{ fontSize: 17, fontWeight: 800, margin: "3px 0 0", lineHeight: 1.2 }}>Apakah Indonesia Benar Swasembada Beras?</h1>
+          </div>
+          <button onClick={() => setSb(true)} style={{ background: C.cyanD, border: `1px solid ${C.cyan}44`, borderRadius: 8, color: C.cyan, padding: "8px 12px", fontSize: 11, fontWeight: 700, cursor: "pointer", flexShrink: 0 }}>⚙️ Variabel</button>
+        </div>
+      </div>
+
+      {/* ── Content ── */}
+      <div style={{ padding: "14px 12px 40px", maxWidth: 640, margin: "0 auto" }}>
+
+        {/* INTRO */}
+        <Box>
+          <Narasi>
+            Pemerintah mengklaim Indonesia mencapai <strong style={{ color: C.green }}>swasembada beras pada 2025</strong> dengan produksi rekor 34,77 juta ton. Tapi ada <strong style={{ color: C.red }}>dua versi kebenaran</strong> yang saling bertolak belakang: <strong>BPS bilang surplus +3,57 juta ton</strong>, sementara <strong>USDA bilang defisit −3,2 juta ton</strong>.
+          </Narasi>
+          <Narasi>
+            Selisihnya <strong style={{ color: C.amber }}>6,77 juta ton</strong> — lebih besar dari seluruh impor beras Indonesia sepanjang 2024! Dashboard ini membedah data secara kuantitatif. Tekan tombol <strong style={{ color: C.cyan }}>⚙️ Variabel</strong> di kanan atas untuk mengubah asumsi dan lihat hasilnya berubah secara real-time.
+          </Narasi>
+        </Box>
+
+        {/* ① SUPPLY */}
+        <Box title="① Berapa Banyak Beras yang Kita Produksi?" icon="🌾">
+          <Narasi>
+            Produksi beras ditentukan oleh <strong>tiga faktor</strong>: berapa luas sawah yang dipanen, berapa banyak gabah per hektare, dan berapa persen gabah yang jadi beras. Rumusnya:
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`P_{\text{beras}} = \underbrace{A}_{\substack{\text{luas} \\ \text{panen (ha)}}} \times \underbrace{Y_{\text{GKG}}}_{\substack{\text{produktivitas} \\ \text{(ton/ha)}}} \times \underbrace{R_{\text{eff}}}_{\substack{\text{rendemen} \\ \text{efektif (\%)}}}`}
+            explain="A = total area sawah yang dipanen dalam setahun · Y = rata-rata gabah kering giling per hektare · R_eff = persentase GKG yang benar-benar jadi beras pangan"
+          />
+
+          <Narasi>
+            Tapi ada jebakan di <strong style={{ color: C.purple }}>rendemen (R)</strong>. BPS melaporkan rendemen fisik penggilingan <strong>{v.rSKGB}%</strong>, namun tidak semua gabah masuk penggilingan — sebagian jadi benih, pakan ternak, atau susut di gudang. Maka BPS menghitung <em>rendemen efektif</em>:
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`R_{\text{eff}} = R_{\text{SKGB}} \times (1 - s_{\text{GKG}}) \times (1 - s_{\text{beras}})`}
+            resultTex={String.raw`= ${v.rSKGB.toFixed(1)}\% \times ${(100-v.sG).toFixed(1)}\% \times ${(100-v.sB).toFixed(1)}\% = \boxed{${(m.rE*100).toFixed(2)}\%}`}
+            color={C.purple}
+            explain={`Selisih ${v.rSKGB.toFixed(0)}% vs ${(m.rE*100).toFixed(0)}% = ${(m.gkg*(v.rSKGB/100-m.rE)).toFixed(2)} juta ton beras yang "hilang" sebelum sampai konsumen (benih, pakan, susut simpan, tercecer)`}
+          />
+
+          <Narasi>Dengan memasukkan data 2025:</Narasi>
+
+          <TexBlock
+            tex={String.raw`P_{\text{beras}} = ${v.A.toFixed(2)} \text{ jt ha} \times ${v.Y.toFixed(2)} \text{ ton/ha} \times ${(m.rE*100).toFixed(2)}\%`}
+            resultTex={String.raw`= \boxed{${m.pB.toFixed(2)} \text{ juta ton beras}}`}
+            color={C.green}
+          />
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+            <Met title="Luas Panen" value={v.A.toFixed(2)} unit="jt ha" color={C.cyan} icon="📐" src="luasPanen25" note="Naik 12,98% dari 2024" />
+            <Met title="Yield GKG" value={v.Y.toFixed(2)} unit="ton/ha" color={C.amber} icon="🌱" src="luasPanen25" note="Hanya naik 0,6% YoY" />
+            <Met title="Produksi Beras" value={m.pB.toFixed(2)} unit="jt ton" color={C.green} icon="🍚" src="prodBPS" note="Rekor tertinggi!" />
+          </div>
+
+          <Callout color={C.amber} icon="⚠️" title="Kenapa produksi 2025 melonjak 13,3%?">
+            Hampir seluruhnya dari <strong>ekspansi luas panen (+12,98%)</strong>, bukan peningkatan produktivitas (+0,6%). La Niña memberi curah hujan melimpah → petani bisa tanam lebih awal dan lebih sering. Artinya: <strong>lonjakan ini bersifat siklikal (tergantung cuaca), bukan struktural</strong>.
+          </Callout>
+        </Box>
+
+        {/* ② DEMAND */}
+        <Box title="② Berapa Banyak Beras yang Kita Butuhkan?" icon="🍚">
+          <Narasi>
+            Kebutuhan beras nasional dihitung dari jumlah penduduk dikali konsumsi per kapita. Tapi <strong style={{ color: C.red }}>pertanyaan krusialnya: konsumsi versi siapa?</strong>
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`D = \underbrace{N}_{\text{penduduk}} \times \underbrace{k}_{\substack{\text{konsumsi} \\ \text{per kapita}}}`}
+            explain="N = total penduduk Indonesia · k = berapa kg beras dikonsumsi per orang per tahun"
+          />
+
+          <Narasi>
+            Ada <strong>dua versi</strong> yang menghasilkan angka sangat berbeda. Pilih salah satu untuk melihat dampaknya pada seluruh analisis:
+          </Narasi>
+
+          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+            {[
+              { id: "bps", label: "BPS/Bapanas", desc: "Hanya konsumsi langsung (makan)", val: m.dBPS.toFixed(2), col: C.green, sk: "dBapanas" },
+              { id: "usda", label: "USDA", desc: "Total: makan + waste + industri + pakan", val: v.dU.toFixed(1), col: C.red, sk: "dUSDA" },
+            ].map(x => (
+              <button key={x.id} onClick={() => setDMode(x.id)} style={{
+                flex: 1, padding: "12px 8px", borderRadius: 10, cursor: "pointer", textAlign: "center",
+                background: dMode === x.id ? (x.id === "bps" ? C.greenD : C.redD) : C.card2,
+                border: `2px solid ${dMode === x.id ? x.col : C.bdr}`, transition: "all 0.2s",
+              }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: x.col }}>{x.label}</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: x.col, fontFamily: "'Space Mono',monospace", marginTop: 3 }}>{x.val} <span style={{ fontSize: 9 }}>jt ton</span></div>
+                <div style={{ fontSize: 9, color: C.t3, marginTop: 2 }}>{x.desc}</div>
+                <div style={{ marginTop: 3 }}><Src k={x.sk} /></div>
+              </button>
+            ))}
+          </div>
+
+          {dMode === "bps" ? (
+            <TexBlock tex={String.raw`D_{\text{BPS}} = ${v.N.toFixed(1)} \text{ jt jiwa} \times \frac{${v.k.toFixed(1)} \text{ kg}}{1000}`}
+              resultTex={String.raw`= \boxed{${m.dBPS.toFixed(2)} \text{ juta ton}}`} color={C.green}
+              explain="Hanya menghitung konsumsi pangan langsung: makan di rumah + makan di luar rumah. Tidak termasuk waste, industri, pakan, benih." />
+          ) : (
+            <TexBlock tex={String.raw`D_{\text{USDA}} = \text{food} + \text{feed} + \text{seed} + \text{waste} + \text{industrial}`}
+              resultTex={String.raw`= \boxed{${v.dU.toFixed(1)} \text{ juta ton}}`} color={C.red}
+              explain="USDA menghitung 'consumption' sebagai total utilization — semua beras yang dibutuhkan negara, termasuk yang hilang di rantai pasok (12,7–20,1% menurut riset)." />
+          )}
+
+          <Callout color={C.red} icon="🔑" title={`Ke mana ${(v.dU - m.dBPS).toFixed(1)} juta ton selisihnya?`}>
+            Post-harvest loss sepanjang rantai pasok: <strong>12,7–20,1%</strong> dari GKG <Src k="loss" /><br />
+            Waste rumah tangga: <strong>2,7–3,2 kg/kapita/tahun</strong> (~0,8 jt ton nasional)<br />
+            Benih, pakan ternak, penggunaan industri<br /><br />
+            <strong>Bukti empiris:</strong> Jika BPS benar surplus pada 2023–2024, mengapa Indonesia mengimpor <strong>3,06 juta ton (2023)</strong> dan <strong>4,52 juta ton (2024)</strong>? <Src k="impor24" />
+          </Callout>
+        </Box>
+
+        {/* ③ SSR */}
+        <Box title="③ Self-Sufficiency Ratio (SSR)" icon="⚖️">
+          <Narasi>
+            SSR adalah <strong>rasio produksi terhadap kebutuhan</strong>. Ini indikator utama yang dipakai FAO dan USDA untuk menilai apakah suatu negara swasembada pangan. Jika SSR ≥ 100%, artinya produksi lebih besar dari kebutuhan (surplus). Jika SSR ≥ 120%, artinya punya <em>buffer cadangan</em> yang aman.
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`\text{SSR} = \frac{P_{\text{beras}}}{D} \times 100\% = \frac{${m.pB.toFixed(2)}}{${m.d.toFixed(2)}}`}
+            resultTex={String.raw`= \boxed{${(m.ssr*100).toFixed(1)}\%} \quad \text{(versi ${dMode.toUpperCase()})}`}
+            color={m.ssr >= 1 ? C.green : C.red}
+            explain={m.ssr >= 1.2 ? "✅ Swasembada dengan buffer cadangan" : m.ssr >= 1 ? "⚠️ Swasembada marginal — surplus tipis, rentan guncangan" : "❌ Defisit — produksi tidak cukup memenuhi kebutuhan total"}
+          />
+
+          <Narasi>Perhatikan perbedaan drastis tergantung versi konsumsi yang dipilih:</Narasi>
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+            <Gauge ssr={m.pB / m.dBPS} label="SSR versi BPS" />
+            <Gauge ssr={m.pB / v.dU} label="SSR versi USDA" />
+          </div>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+            <Met title="Produksi" value={m.pB.toFixed(2)} unit="jt ton" color={C.cyan} icon="🌾" />
+            <Met title={`Demand (${dMode})`} value={m.d.toFixed(2)} unit="jt ton" color={dMode === "usda" ? C.red : C.green} icon="🍚" />
+            <Met title="Margin" value={(m.margin >= 0 ? "+" : "") + m.margin.toFixed(2)} unit="jt ton" color={m.margin >= 0 ? C.green : C.red} icon={m.margin >= 0 ? "✅" : "❌"} />
+          </div>
+
+          {/* Historis */}
+          <Narasi>
+            Grafik di bawah menunjukkan <strong>produksi beras</strong> dan <strong>impor</strong> selama 6 tahun terakhir. Perhatikan: tahun 2023–2024 Indonesia mengimpor masif, lalu 2025 tiba-tiba produksi melonjak berkat La Niña.
+          </Narasi>
+
+          <div style={{ padding: "12px", background: C.card2, borderRadius: 10, marginBottom: 10 }}>
+            <div style={{ fontSize: 10, color: C.t3, fontWeight: 700, marginBottom: 6 }}>Produksi Beras (juta ton) — <span style={{ color: C.red }}>merah = ada impor besar</span></div>
+            <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 100 }}>
+              {[...HIST, { y: "2025", p: m.pB, imp: 0 }].map((h, i) => {
+                const isHigh = h.y === "2025";
+                const hasImp = h.imp > 1;
+                return (
+                  <div key={i} style={{ flex: 1, textAlign: "center" }}>
+                    <div style={{ fontSize: 9, fontWeight: 700, color: isHigh ? C.cyan : hasImp ? C.red : C.t2, fontFamily: "'Space Mono',monospace" }}>{h.p.toFixed(1)}</div>
+                    <div style={{ height: (h.p / 40) * 70, background: isHigh ? C.cyan : hasImp ? `${C.red}88` : C.t3, borderRadius: "4px 4px 0 0", margin: "2px auto 0", width: "75%", transition: "height 0.4s" }} />
+                    <div style={{ fontSize: 8.5, color: C.t3, marginTop: 2 }}>{h.y}</div>
+                    {h.imp > 0.5 && <div style={{ fontSize: 7.5, color: C.red, fontWeight: 700 }}>+{h.imp.toFixed(1)} impor</div>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <Met title="Stok CBP Bulog" value="4,59" unit="jt ton" color={C.cyan} icon="📦" src="stok" note="Rekor tertinggi sepanjang sejarah" />
+            <Met title="Harga Beras Mar'26" value="~15.200" unit="Rp/kg" color={C.amber} icon="💰" src="harga" note="Di atas HET Rp12.500" />
+          </div>
+
+          <Callout color={C.amber} icon="🤔" title="Kalau surplus, kenapa harga masih naik?">
+            Harga beras di pasar tetap <strong>di atas HET (Rp12.500/kg)</strong> sepanjang 2024–2026, bahkan premium tembus Rp17.250/kg. Ini menunjukkan ada <strong>bottleneck distribusi</strong> — beras tersedia di gudang, tapi belum tentu tersedia dengan harga terjangkau di seluruh wilayah.
+          </Callout>
+        </Box>
+
+        {/* ④ TEKANAN STRUKTURAL */}
+        <Box title="④ Ancaman: Tekanan Struktural Tahunan" icon="⚠️">
+          <Narasi>
+            Bahkan jika 2025 surplus, Indonesia menghadapi <strong>dua tekanan permanen</strong> yang menggerogoti kapasitas produksi setiap tahun: <strong style={{ color: C.red }}>lahan sawah menyusut</strong> (jadi perumahan/industri) dan <strong style={{ color: C.amber }}>penduduk terus bertambah</strong>.
+          </Narasi>
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.red, marginBottom: 4 }}>Tekanan 1: Lahan Hilang</div>
+          <TexBlock
+            tex={String.raw`\Delta P_{\text{hilang}} = \underbrace{(\text{konversi} - \text{cetak sawah})}_{\text{lahan hilang netto}} \times Y_{\text{GKG}} \times R_{\text{eff}}`}
+            resultTex={String.raw`= (${v.konv.toFixed(0)} - ${v.cetak.toFixed(0)}) \text{ rb ha} \times ${v.Y.toFixed(2)} \times ${(m.rE*100).toFixed(1)}\% = \boxed{${(m.pL*1000).toFixed(0)} \text{ ribu ton/thn}}`}
+            color={C.red}
+            explain={`Setiap tahun, ${(v.konv-v.cetak).toFixed(0)} ribu hektare sawah hilang netto. Itu setara ${(m.pL*1000).toFixed(0)} ribu ton beras yang tidak bisa diproduksi lagi — selamanya.`}
+          />
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.amber, marginBottom: 4, marginTop: 8 }}>Tekanan 2: Penduduk Bertambah</div>
+          <TexBlock
+            tex={String.raw`\Delta D_{\text{penduduk}} = N \times g \times k`}
+            resultTex={String.raw`= ${v.N.toFixed(1)} \text{ jt} \times ${v.gP.toFixed(2)}\% \times ${v.k.toFixed(1)} \text{ kg} = \boxed{${(m.pA*1000).toFixed(0)} \text{ ribu ton/thn}}`}
+            color={C.amber}
+            explain={`Setiap tahun Indonesia menambah ~${(v.N*v.gP/100).toFixed(1)} juta jiwa baru — mereka butuh makan beras juga.`}
+          />
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, marginTop: 8 }}>
+            <Met title="Lahan Hilang Netto" value={(v.konv - v.cetak).toFixed(1)} unit="rb ha/thn" color={C.red} icon="🏗️" src="konversi" note="Konversi ke permukiman & industri" />
+            <Met title="Petani Gurem <0,5ha" value="60,84" unit="%" color={C.amber} icon="👨‍🌾" src="sensus" note="Naik dari 55,3% pada 2013" />
+            <Met title="Biaya Produksi vs VN" value="2,4×" unit="lebih mahal" color={C.red} icon="💸" src="biaya" note="Rp4.079 vs Rp1.679/kg" />
+          </div>
+
+          <div style={{ padding: "14px", background: C.redD, borderRadius: 10, border: `1px solid ${C.red}22`, textAlign: "center", marginTop: 4 }}>
+            <div style={{ fontSize: 9, color: C.t3, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Gabungan Tekanan Tahunan</div>
+            <Tex display color={C.red}>{String.raw`\boxed{\Delta P_{\text{hilang}} + \Delta D_{\text{penduduk}} = ${(m.pr*1000).toFixed(0)} \text{ ribu ton/tahun}}`}</Tex>
+            <div style={{ fontSize: 11, color: C.t2, marginTop: 6, lineHeight: 1.6 }}>
+              Artinya: Indonesia butuh tambahan <strong style={{ color: C.red }}>{(m.pr * 1000).toFixed(0)} ribu ton beras setiap tahun</strong> hanya untuk <em>tidak mundur</em>. Tanpa peningkatan produktivitas, surplus hari ini bisa jadi defisit beberapa tahun lagi.
+            </div>
+          </div>
+        </Box>
+
+        {/* ⑤ SOLUSI */}
+        <Box title="⑤ Solusi: Apa yang Harus Dilakukan?" icon="🔧">
+          <Narasi>
+            Kabar baiknya: ada solusi <strong>yang sudah terbukti efektif di negara lain</strong>. Berikut dua solusi utama yang bisa dihitung dampaknya.
+          </Narasi>
+
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.green, marginBottom: 4 }}>🏆 Solusi #1: Kurangi Post-Harvest Loss (Quick Win!)</div>
+          <Narasi>
+            Indonesia kehilangan <strong>12,7–20,1%</strong> gabah di rantai pasok — mulai dari panen, pengeringan, penyimpanan, hingga distribusi <Src k="loss" />. Vietnam dan Thailand hanya kehilangan ~8%. Jika kita bisa menurunkan loss ke level mereka:
+          </Narasi>
+          <TexBlock
+            tex={String.raw`\text{Beras diselamatkan} = \text{GKG} \times (L_{\text{now}} - L_{\text{target}}) \times R_{\text{SKGB}}`}
+            resultTex={String.raw`= ${m.gkg.toFixed(1)} \times (${v.lN}\% - ${v.lT}\%) \times ${v.rSKGB.toFixed(1)}\% = \boxed{${m.lR.toFixed(2)} \text{ juta ton!}}`}
+            color={C.green}
+            explain="Ini beras yang SUDAH DIPRODUKSI tapi hilang sebelum sampai ke piring. Tidak perlu cetak sawah baru — cukup perbaiki infrastruktur pascapanen."
+          />
+          <div style={{ padding: "12px", background: C.greenD, borderRadius: 8, border: `1px solid ${C.green}22`, textAlign: "center", marginBottom: 14 }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: C.green, fontFamily: "'Space Mono',monospace" }}>{m.lR.toFixed(2)} jt ton bisa diselamatkan</div>
+            <div style={{ fontSize: 11, color: C.t2, marginTop: 4, lineHeight: 1.5 }}>
+              {m.lR >= Math.abs(m.pB - v.dU)
+                ? <>✅ <strong>Cukup menutup seluruh defisit USDA</strong> ({Math.abs(m.pB - v.dU).toFixed(2)} jt ton). Kita sudah tanam cukup — masalahnya di rantai pasok!</>
+                : <>⚠️ Belum cukup menutup defisit USDA ({Math.abs(m.pB - v.dU).toFixed(2)} jt ton) — perlu dikombinasi dengan solusi lain.</>}
+            </div>
+          </div>
+
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.cyan, marginBottom: 4 }}>📈 Solusi #2: Naikkan Produktivitas (Tutup Yield Gap)</div>
+          <Narasi>
+            Indonesia punya <strong>yield gap &gt;40%</strong> — potensi produktivitas 7–10 ton/ha di lahan mineral beririgasi, tapi aktual hanya ~5,3 ton/ha. Dengan varietas unggul, pemupukan presisi, dan irigasi teknis, yield bisa naik secara bertahap.
+          </Narasi>
+          <TexBlock
+            tex={String.raw`\frac{\Delta P}{\text{tahun}} = A \times \Delta Y \times R_{\text{eff}} = ${v.A.toFixed(2)} \times ${v.dY.toFixed(2)} \times ${(m.rE*100).toFixed(1)}\%`}
+            resultTex={String.raw`= \boxed{${(m.yA * 1000).toFixed(0)} \text{ ribu ton tambahan per tahun}}`}
+            color={C.cyan}
+            explain={`Setiap kenaikan ${v.dY.toFixed(2)} ton/ha/tahun menghasilkan ${(m.yA*1000).toFixed(0)} ribu ton beras tambahan. Tren historis hanya 0,04/thn — perlu dipercepat 3× lipat.`}
+          />
+
+          <Narasi><strong>Ranking solusi berdasarkan ROI (Return on Investment):</strong></Narasi>
+          <div style={{ padding: "12px", background: C.card2, borderRadius: 10, border: `1px solid ${C.bdr}` }}>
+            {[
+              { n: "Kurangi Post-Harvest Loss", roi: "~280%", c: C.green, v: `+${m.lR.toFixed(2)} jt ton`, d: "Perbaiki dryer, gudang, rantai distribusi" },
+              { n: "Konsolidasi Lahan Petani", roi: "~183%", c: C.cyan, v: "hemat Rp55T biaya", d: "Gabung lahan gurem → koperasi besar, mekanisasi" },
+              { n: "Food Estate (realistis)", roi: "~118%", c: C.amber, v: "+6,8 jt ton", d: "Cetak sawah baru 4 jt ha, tapi yield gambut hanya 59% target" },
+              { n: "Tutup Yield Gap", roi: "~47%/thn", c: C.purple, v: `+${(m.yA*1000).toFixed(0)} rb ton/thn`, d: "Varietas unggul, SRI, pemupukan presisi" },
+            ].map((x, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: i < 3 ? `1px solid ${C.bdr}` : "none" }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: C.t3, width: 20, textAlign: "center" }}>{i + 1}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.t1 }}>{x.n}</div>
+                  <div style={{ fontSize: 10, color: x.c }}>{x.v}</div>
+                  <div style={{ fontSize: 9, color: C.t3, fontStyle: "italic" }}>{x.d}</div>
+                </div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: x.c, fontFamily: "'Space Mono',monospace", textAlign: "right" }}>{x.roi}</div>
+              </div>
+            ))}
+          </div>
+        </Box>
+
+        {/* ⑥ PROYEKSI */}
+        <Box title={`⑥ Proyeksi ${v.h} Tahun ke Depan (${2025 + v.h})`} icon="📈">
+          <Narasi>
+            Bagaimana kondisi beras Indonesia {v.h} tahun ke depan? Model proyeksi ini memperhitungkan lahan yang menyusut, pertumbuhan penduduk, dan kenaikan produktivitas. Ada <strong>3 skenario</strong>:
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`P(n) = \Big[\underbrace{A_0 - \Delta_{\text{lahan}} \cdot n}_{\text{luas panen menyusut}}\Big] \times \Big[\underbrace{Y_0 + \Delta Y \cdot n}_{\text{yield naik bertahap}}\Big] \times R_{\text{eff}}`}
+            explain={`A₀ = luas panen saat ini (${v.A} jt ha) · ΔLahan = ${(m.nL*1000).toFixed(0)} rb ha hilang/thn · Y₀ = ${v.Y} ton/ha · n = ${v.h} tahun`}
+          />
+
+          {[
+            { n: "Skenario A: Business as Usual", d: `Yield naik tren historis (0,04/thn), lahan terus menyusut. Tidak ada reformasi.`, p: m.bau, c: C.red },
+            { n: `Skenario B: Reformasi Yield (+${v.dY}/thn)`, d: `Varietas unggul, pemupukan presisi, irigasi teknis. Tapi lahan tetap menyusut.`, p: m.ref, c: C.amber },
+            { n: "Skenario C: Reform + Kurangi Loss", d: `Reformasi yield + turunkan post-harvest loss dari ${v.lN}% → ${v.lT}%. Paling agresif.`, p: m.refL, c: C.green },
+          ].map((sc, i) => {
+            const mg = sc.p - m.dF; const ssr = sc.p / m.dF;
+            return (
+              <div key={i} style={{ padding: "12px 14px", background: C.card2, borderRadius: 10, border: `1px solid ${C.bdr}`, marginBottom: 8, borderLeft: `3px solid ${sc.c}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: sc.c }}>{sc.n}</div>
+                    <div style={{ fontSize: 10, color: C.t3, lineHeight: 1.5, marginTop: 2 }}>{sc.d}</div>
+                  </div>
+                  <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 10 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: mg >= 0 ? C.green : C.red, fontFamily: "'Space Mono',monospace" }}>{mg >= 0 ? "+" : ""}{mg.toFixed(2)}</div>
+                    <div style={{ fontSize: 8, color: C.t3 }}>jt ton margin</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 10, fontSize: 10, color: C.t2, flexWrap: "wrap" }}>
+                  <span>Produksi: <strong style={{ color: sc.c }}>{sc.p.toFixed(2)} jt</strong></span>
+                  <span>Demand: <strong>{m.dF.toFixed(2)} jt</strong></span>
+                  <span>SSR: <strong style={{ color: ssr >= 1 ? C.green : C.red }}>{(ssr * 100).toFixed(1)}%</strong></span>
+                </div>
+              </div>
+            );
+          })}
+
+          <Narasi>Perbandingan visual — <span style={{ color: C.purple }}>garis ungu</span> adalah level kebutuhan (demand) yang harus dilampaui:</Narasi>
+
+          <div style={{ padding: "12px 8px", background: C.card2, borderRadius: 10, position: "relative" }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 140 }}>
+              {[
+                { l: "BAU", v: m.bau, c: C.red },
+                { l: "Reform", v: m.ref, c: C.amber },
+                { l: "R+Loss", v: m.refL, c: C.green },
+                { l: `Demand`, v: m.dF, c: C.purple },
+              ].map((b, i) => {
+                const mx = Math.max(m.refL, m.dF) * 1.12;
+                return (
+                  <div key={i} style={{ flex: 1, textAlign: "center" }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: b.c, fontFamily: "'Space Mono',monospace" }}>{b.v.toFixed(1)}</div>
+                    <div style={{
+                      height: (b.v / mx) * 105, borderRadius: "5px 5px 1px 1px", margin: "2px auto 0", width: "70%", transition: "height 0.4s",
+                      background: i === 3 ? `repeating-linear-gradient(45deg,${b.c}33,${b.c}33 4px,${b.c}11 4px,${b.c}11 8px)` : `linear-gradient(180deg,${b.c},${b.c}55)`,
+                      border: i === 3 ? `2px dashed ${b.c}` : "none",
+                    }} />
+                    <div style={{ fontSize: 9, color: C.t3, marginTop: 3 }}>{b.l}</div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 9, color: C.t3, textAlign: "center", marginTop: 6 }}>Bar harus <strong>lebih tinggi dari Demand</strong> agar swasembada tercapai</div>
+          </div>
+        </Box>
+
+        {/* ⑦ KESIMPULAN */}
+        <Box title="⑦ Jadi, Apakah Indonesia Swasembada Beras?" icon="🎯">
+          <div style={{ padding: "14px", background: m.margin >= 0 ? C.greenD : C.redD, borderRadius: 10, border: `1px solid ${m.margin >= 0 ? C.green : C.red}22`, textAlign: "center", marginBottom: 12 }}>
+            <div style={{ fontSize: 9, color: C.t3, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Status Saat Ini (versi {dMode.toUpperCase()})</div>
+            <Tex display color={m.margin >= 0 ? C.green : C.red}>{String.raw`\boxed{${m.margin >= 0 ? "\\text{SURPLUS}" : "\\text{DEFISIT}"} \quad ${Math.abs(m.margin).toFixed(2)} \text{ juta ton}}`}</Tex>
+          </div>
+
+          <Narasi>
+            <strong>Jawaban jujurnya: tergantung siapa yang kamu percaya.</strong>
+          </Narasi>
+
+          <div style={{ padding: "12px", background: C.card2, borderRadius: 10, border: `1px solid ${C.bdr}`, marginBottom: 12 }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+              <div style={{ flex: 1, textAlign: "center", padding: "8px", background: C.greenD, borderRadius: 8 }}>
+                <div style={{ fontSize: 10, color: C.t3 }}>Versi BPS</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: C.green, fontFamily: "'Space Mono',monospace" }}>+{(m.pB - m.dBPS).toFixed(2)} jt</div>
+                <div style={{ fontSize: 10, color: C.green }}>Surplus ✅</div>
+              </div>
+              <div style={{ flex: 1, textAlign: "center", padding: "8px", background: C.redD, borderRadius: 8 }}>
+                <div style={{ fontSize: 10, color: C.t3 }}>Versi USDA</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: C.red, fontFamily: "'Space Mono',monospace" }}>{(m.pB - v.dU).toFixed(2)} jt</div>
+                <div style={{ fontSize: 10, color: C.red }}>Defisit ❌</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 10, color: C.t3, textAlign: "center" }}>Produksi hampir sama (~{m.pB.toFixed(1)} jt ton). <strong>Perbedaannya 100% di sisi konsumsi.</strong></div>
+          </div>
+
+          <div style={{ padding: "12px", background: C.cyanD, borderRadius: 10, border: `1px solid ${C.cyan}22`, fontSize: 12, color: C.t2, lineHeight: 1.85 }}>
+            <strong style={{ color: C.cyan, fontSize: 13 }}>💡 Insight Kunci #SemuaBisaDihitung</strong>
+            <br /><br />
+            Indonesia <strong>sudah memproduksi cukup beras</strong>. Yang hilang di rantai pasok (<strong style={{ color: C.green }}>{m.lR.toFixed(2)} jt ton</strong>) hampir sama dengan defisit USDA (<strong style={{ color: C.red }}>{Math.abs(m.pB - v.dU).toFixed(2)} jt ton</strong>).
+            <br /><br />
+            Masalahnya bukan <em>berapa banyak kita tanam</em>, tapi <strong>berapa banyak yang sampai ke piring</strong>.
+            <br /><br />
+            Solusi paling cost-effective: <strong style={{ color: C.green }}>kurangi post-harvest loss</strong> (ROI ~280%) — bukan cetak sawah baru di lahan gambut dengan yield separuh target. Perbaiki <em>dryer</em>, gudang, dan distribusi — dan kita bisa swasembada riil tanpa tambah satu hektare pun.
+          </div>
+        </Box>
+
+        <div style={{ textAlign: "center", fontSize: 9, color: C.t3, lineHeight: 1.8, padding: "8px 0 20px" }}>
+          Sumber: BPS • USDA PSD • Bapanas • Kementan • SKGB 2025 • Litbang Pertanian • Sensus Pertanian 2023 • Suryana 2024<br />
+          Kalkulasi: Claude AI × Alif Towew — April 2026<br />
+          <span style={{ color: C.cyan, fontWeight: 700 }}>#SemuaBisaDihitung</span>
+        </div>
+      </div>
+    </div>
+  );
+}

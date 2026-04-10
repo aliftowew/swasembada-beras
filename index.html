@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Swasembada Beras Indonesia — #SemuaBisaDihitung</title>
+    <meta name="description" content="Dashboard interaktif: Apakah Indonesia benar swasembada beras? Analisis kuantitatif lengkap dengan data BPS, USDA, dan kalkulator variabel. Oleh Alif Towew." />
+    <meta property="og:title" content="Swasembada Beras Indonesia — #SemuaBisaDihitung" />
+    <meta property="og:description" content="BPS bilang surplus +3,57 juta ton. USDA bilang defisit −3,2 juta ton. Siapa yang benar? Dashboard interaktif untuk membedah datanya." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html { background: #060b14; }
+      body { -webkit-font-smoothing: antialiased; }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none; width: 14px; height: 14px;
+        border-radius: 50%; background: #22d3ee; cursor: pointer;
+        border: 2px solid #060b14; box-shadow: 0 0 6px rgba(34,211,238,0.4);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 14px; height: 14px; border-radius: 50%;
+        background: #22d3ee; cursor: pointer; border: 2px solid #060b14;
+      }
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: #060b14; }
+      ::-webkit-scrollbar-thumb { background: #1a2744; border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
