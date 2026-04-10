@@ -571,7 +571,7 @@ export default function App() {
 
         <div style={{ textAlign: "center", fontSize: 9, color: C.t3, lineHeight: 1.8, padding: "8px 0 20px" }}>
           Sumber: BPS • USDA PSD • Bapanas • Kementan • SKGB 2025 • Litbang Pertanian • Sensus Pertanian 2023 • Suryana 2024<br />
-          Kalkulasi: Claude AI × Alif Towew — April 2026<br />
+          Kalkulasi: Alif Towew — April 2026<br />
           <span style={{ color: C.cyan, fontWeight: 700 }}>#SemuaBisaDihitung</span>
         </div>
       </div>
