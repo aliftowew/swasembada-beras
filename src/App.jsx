@@ -142,7 +142,9 @@ export default function App() {
     const dBPS = v.N * v.k / 1000; const d = dMode === "usda" ? v.dU : dBPS;
     const margin = pB - d; const ssr = pB / d;
     const nL = (v.konv - v.cetak) / 1000;
-    const pL = nL * v.Y * rE; const pA = (v.N * v.gP / 100) * v.k / 1e6;
+    const pL = nL * v.Y * rE;
+    // Unit: v.N(juta) × gP(%) × k(kg/kap) → juta orang × kg = ribu ton → /1000 = juta ton
+    const pA = (v.N * v.gP / 100) * v.k / 1000;
     const pr = pL + pA;
     // Loss reduction baseline (untuk display di section Solusi)
     const lR = gkg * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
@@ -156,7 +158,9 @@ export default function App() {
     const lRF = gkgFuture * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
     const refL = ref + lRF;
     const nF = v.N * Math.pow(1 + v.gP / 100, n);
-    const dFb = nF * v.k / 1000; const dFu = v.dU * Math.pow(1 + v.gP / 100, n) * 0.98;
+    // Demand proyeksi = skala proporsional dengan pertumbuhan penduduk
+    const dFb = nF * v.k / 1000;
+    const dFu = v.dU * Math.pow(1 + v.gP / 100, n);
     const dF = dMode === "usda" ? dFu : dFb;
     return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, lRF, yA, aF, bau, ref, refL, nF, dF, gkgFuture };
   }, [v, dMode]);
@@ -362,12 +366,13 @@ export default function App() {
               {[...HIST, { y: "2025", p: m.pB, imp: 0 }].map((h, i) => {
                 const isHigh = h.y === "2025";
                 const hasImp = h.imp > 1;
+                const barColor = isHigh ? C.cyan : hasImp ? "#dc2626" : "#4b5563";
                 return (
-                  <div key={i} style={{ flex: 1, textAlign: "center" }}>
+                  <div key={i} style={{ flex: 1, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
                     <div style={{ fontSize: 9, fontWeight: 700, color: isHigh ? C.cyan : hasImp ? C.red : C.t2, fontFamily: "'Space Mono',monospace" }}>{h.p.toFixed(1)}</div>
-                    <div style={{ height: (h.p / 40) * 70, background: isHigh ? C.cyan : hasImp ? `${C.red}88` : C.t3, borderRadius: "4px 4px 0 0", margin: "2px auto 0", width: "75%", transition: "height 0.4s" }} />
+                    {h.imp > 0.5 && <div style={{ fontSize: 7.5, color: C.red, fontWeight: 700, marginBottom: 1 }}>+{h.imp.toFixed(1)} impor</div>}
+                    <div style={{ height: (h.p / 40) * 70, background: barColor, borderRadius: "4px 4px 0 0", width: "75%", transition: "height 0.4s" }} />
                     <div style={{ fontSize: 8.5, color: C.t3, marginTop: 2 }}>{h.y}</div>
-                    {h.imp > 0.5 && <div style={{ fontSize: 7.5, color: C.red, fontWeight: 700 }}>+{h.imp.toFixed(1)} impor</div>}
                   </div>
                 );
               })}
