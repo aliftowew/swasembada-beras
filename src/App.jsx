@@ -158,11 +158,12 @@ export default function App() {
     const lRF = gkgFuture * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
     const refL = ref + lRF;
     const nF = v.N * Math.pow(1 + v.gP / 100, n);
-    // Demand proyeksi = skala proporsional dengan pertumbuhan penduduk
+    // Demand proyeksi: hitung per-kapita USDA lalu kalikan penduduk masa depan
+    const kUSDA = v.dU / v.N * 1000; // kg/kapita/tahun (total utilization)
     const dFb = nF * v.k / 1000;
-    const dFu = v.dU * Math.pow(1 + v.gP / 100, n);
+    const dFu = nF * kUSDA / 1000; // sama dengan v.dU × (1+g)^n, tapi lebih transparan
     const dF = dMode === "usda" ? dFu : dFb;
-    return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, lRF, yA, aF, bau, ref, refL, nF, dF, gkgFuture };
+    return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, lRF, yA, yRef, aF, bau, ref, refL, nF, dF, gkgFuture, kUSDA };
   }, [v, dMode]);
 
   return (
@@ -486,13 +487,56 @@ export default function App() {
         {/* ⑥ PROYEKSI */}
         <Box title={`⑥ Proyeksi ${v.h} Tahun ke Depan (${2025 + v.h})`} icon="📈">
           <Narasi>
-            Bagaimana kondisi beras Indonesia {v.h} tahun ke depan? Model proyeksi ini memperhitungkan lahan yang menyusut, pertumbuhan penduduk, dan kenaikan produktivitas. Ada <strong>3 skenario</strong>:
+            Bagaimana kondisi beras Indonesia <strong>{v.h} tahun ke depan ({2025 + v.h})</strong>? Untuk menjawabnya, kita perlu memproyeksikan <strong>dua hal</strong>: berapa produksi masa depan (supply) dan berapa kebutuhan masa depan (demand).
+          </Narasi>
+
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.cyan, marginBottom: 4 }}>Sisi Supply: Produksi Masa Depan</div>
+          <Narasi>
+            Produksi beras di masa depan dipengaruhi dua kekuatan yang berlawanan: <strong style={{ color: C.red }}>lahan sawah menyusut</strong> setiap tahun (karena konversi ke permukiman), tapi <strong style={{ color: C.green }}>produktivitas naik</strong> berkat teknologi dan varietas baru. Rumusnya:
           </Narasi>
 
           <TexBlock
             tex={String.raw`P(n) = \Big[\underbrace{A_0 - \Delta_{\text{lahan}} \cdot n}_{\text{luas panen menyusut}}\Big] \times \Big[\underbrace{Y_0 + \Delta Y \cdot n}_{\text{yield naik bertahap}}\Big] \times R_{\text{eff}}`}
-            explain={`A₀ = luas panen saat ini (${v.A} jt ha) · ΔLahan = ${(m.nL*1000).toFixed(0)} rb ha hilang/thn · Y₀ = ${v.Y} ton/ha · n = ${v.h} tahun`}
+            explain={`Artinya: setiap tahun luas panen berkurang ${(m.nL*1000).toFixed(0)} ribu ha (lahan hilang netto), tapi yield naik ΔY ton/ha. Setelah ${v.h} tahun: luas panen = ${v.A.toFixed(2)} − ${(m.nL*1000).toFixed(0)/1000} × ${v.h} = ${m.aF.toFixed(3)} jt ha`}
           />
+
+          <Narasi>
+            Perbedaan <strong>3 skenario</strong> terletak pada seberapa cepat yield naik (ΔY):
+          </Narasi>
+
+          <div style={{ padding: "10px 12px", background: C.card2, borderRadius: 8, marginBottom: 12, fontSize: 11, color: C.t2, lineHeight: 1.7 }}>
+            <div><strong style={{ color: C.red }}>Skenario A:</strong> ΔY = 0,04 ton/ha/thn (tren historis, tanpa reformasi)</div>
+            <div style={{ marginLeft: 12, fontSize: 10, color: C.t3 }}>→ Y({2025+v.h}) = {v.Y.toFixed(2)} + 0,04 × {v.h} = {(v.Y + 0.04*v.h).toFixed(2)} → P = {m.aF.toFixed(2)} × {(v.Y + 0.04*v.h).toFixed(2)} × {(m.rE*100).toFixed(1)}% = <strong style={{ color: C.red }}>{m.bau.toFixed(2)} jt ton</strong></div>
+            <div style={{ marginTop: 4 }}><strong style={{ color: C.amber }}>Skenario B:</strong> ΔY = {v.dY.toFixed(2)} ton/ha/thn (reformasi varietas + pupuk + irigasi)</div>
+            <div style={{ marginLeft: 12, fontSize: 10, color: C.t3 }}>→ Y({2025+v.h}) = {v.Y.toFixed(2)} + {v.dY.toFixed(2)} × {v.h} = {m.yRef.toFixed(2)} → P = {m.aF.toFixed(2)} × {m.yRef.toFixed(2)} × {(m.rE*100).toFixed(1)}% = <strong style={{ color: C.amber }}>{m.ref.toFixed(2)} jt ton</strong></div>
+            <div style={{ marginTop: 4 }}><strong style={{ color: C.green }}>Skenario C:</strong> Sama seperti B, <em>plus</em> kurangi post-harvest loss dari {v.lN}% → {v.lT}%</div>
+            <div style={{ marginLeft: 12, fontSize: 10, color: C.t3 }}>→ P = {m.ref.toFixed(2)} + loss diselamatkan ({m.lRF.toFixed(2)}) = <strong style={{ color: C.green }}>{m.refL.toFixed(2)} jt ton</strong></div>
+          </div>
+
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.purple, marginBottom: 4 }}>Sisi Demand: Kebutuhan Masa Depan</div>
+          <Narasi>
+            Kebutuhan beras masa depan dihitung dengan mengalikan <strong>penduduk proyeksi</strong> dengan <strong>konsumsi per kapita</strong>. Karena kita pakai versi {dMode.toUpperCase()}:
+          </Narasi>
+
+          {dMode === "usda" ? (
+            <TexBlock
+              tex={String.raw`D(${v.h}) = \underbrace{N_0 \times (1+g)^{${v.h}}}_{\text{penduduk ${2025+v.h}}} \times \underbrace{k_{\text{USDA}}}_{\text{per kapita}}`}
+              resultTex={String.raw`= ${v.N.toFixed(1)} \times (1{+}${v.gP}\%)^{${v.h}} \times \frac{${m.kUSDA.toFixed(1)} \text{ kg}}{1000} = ${m.nF.toFixed(1)} \text{ jt jiwa} \times ${m.kUSDA.toFixed(1)} \text{ kg} = \boxed{${m.dF.toFixed(2)} \text{ jt ton}}`}
+              color={C.purple}
+              explain={`k_USDA = total utilization USDA (${v.dU} jt ton) ÷ penduduk (${v.N} jt) × 1000 = ${m.kUSDA.toFixed(1)} kg/kapita/tahun. Ini sudah termasuk makan + waste + pakan + benih + industri. Penduduk ${2025+v.h} = ${m.nF.toFixed(1)} juta jiwa.`}
+            />
+          ) : (
+            <TexBlock
+              tex={String.raw`D(${v.h}) = N_0 \times (1+g)^{${v.h}} \times k_{\text{BPS}}`}
+              resultTex={String.raw`= ${m.nF.toFixed(1)} \text{ jt} \times \frac{${v.k.toFixed(1)} \text{ kg}}{1000} = \boxed{${m.dF.toFixed(2)} \text{ jt ton}}`}
+              color={C.purple}
+              explain={`Penduduk ${2025+v.h} diproyeksikan ${m.nF.toFixed(1)} juta jiwa, dikali konsumsi per kapita ${v.k.toFixed(1)} kg/tahun.`}
+            />
+          )}
+
+          <Narasi>
+            <strong>Kesimpulan per skenario</strong> — margin = produksi − demand. Positif = surplus, negatif = defisit:
+          </Narasi>
 
           {[
             { n: "Skenario A: Business as Usual", d: `Yield naik tren historis (0,04/thn), lahan terus menyusut. Tidak ada reformasi.`, p: m.bau, c: C.red },
@@ -514,7 +558,7 @@ export default function App() {
                 </div>
                 <div style={{ display: "flex", gap: 10, fontSize: 10, color: C.t2, flexWrap: "wrap" }}>
                   <span>Produksi: <strong style={{ color: sc.c }}>{sc.p.toFixed(2)} jt</strong></span>
-                  <span>Demand: <strong>{m.dF.toFixed(2)} jt</strong></span>
+                  <span>Demand: <strong style={{ color: C.purple }}>{m.dF.toFixed(2)} jt</strong></span>
                   <span>SSR: <strong style={{ color: ssr >= 1 ? C.green : C.red }}>{(ssr * 100).toFixed(1)}%</strong></span>
                 </div>
               </div>
