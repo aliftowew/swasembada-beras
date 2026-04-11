@@ -131,20 +131,24 @@ const HIST = [
 export default function App() {
   const [sb, setSb] = useState(false);
   const [dMode, setDMode] = useState("usda");
-  // Default: BPS Angka Tetap (rilis 2 Feb 2026). sG dikalibrasi agar model reproduksi P_beras = 34,69 jt ton.
-  const DEFAULTS = { A: 11.32, Y: 5.32, rSKGB: 64.12, sG: 7.05, sB: 3.3, N: 287.6, k: 92.1, dU: 37.8, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 };
+  // Default: parameter resmi BPS — SKGB 2018 (64,02%), alur konversi NBM/Neraca Bahan Makanan
+  // Susut GKG: 4,92% tercecer + 0,44% pakan + 0,56% industri + 0,90% benih = 6,82%
+  // Susut Beras: 2,50% tercecer + 0,17% pakan + 0,66% industri = 3,33%
+  const DEFAULTS = { A: 11.32, Y: 5.32, rSKGB: 64.02, sG: 6.82, sB: 3.33, N: 287.6, dB: 31.19, dU: 37.8, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 };
   const [v, setV] = useState(DEFAULTS);
   const se = useCallback((k) => (val) => setV(p => ({ ...p, [k]: val })), []);
 
   const m = useMemo(() => {
     const rE = (v.rSKGB / 100) * (1 - v.sG / 100) * (1 - v.sB / 100);
     const gkg = v.A * v.Y; const pB = gkg * rE;
-    const dBPS = v.N * v.k / 1000; const d = dMode === "usda" ? v.dU : dBPS;
+    // BPS demand = langsung dari neraca pangan Bapanas (bukan N×k)
+    const d = dMode === "usda" ? v.dU : v.dB;
     const margin = pB - d; const ssr = pB / d;
     const nL = (v.konv - v.cetak) / 1000;
     const pL = nL * v.Y * rE;
-    // Unit: v.N(juta) × gP(%) × k(kg/kap) → juta orang × kg = ribu ton → /1000 = juta ton
-    const pA = (v.N * v.gP / 100) * v.k / 1000;
+    // Tambahan kebutuhan karena penduduk: dB atau dU per kapita × pertambahan penduduk
+    const kPerKap = (dMode === "usda" ? v.dU : v.dB) / v.N * 1000; // kg/kap/thn
+    const pA = (v.N * v.gP / 100) * kPerKap / 1000;
     const pr = pL + pA;
     // Loss reduction baseline (untuk display di section Solusi)
     const lR = gkg * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
@@ -153,17 +157,18 @@ export default function App() {
     const bau = aF * (v.Y + 0.04 * n) * rE;
     const yRef = v.Y + v.dY * n;
     const ref = aF * yRef * rE;
-    // FIX: loss reduction harus pakai GKG PROYEKSI, bukan GKG baseline
+    // Loss reduction pakai GKG PROYEKSI
     const gkgFuture = aF * yRef;
     const lRF = gkgFuture * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
     const refL = ref + lRF;
     const nF = v.N * Math.pow(1 + v.gP / 100, n);
-    // Demand proyeksi: hitung per-kapita USDA lalu kalikan penduduk masa depan
-    const kUSDA = v.dU / v.N * 1000; // kg/kapita/tahun (total utilization)
-    const dFb = nF * v.k / 1000;
-    const dFu = nF * kUSDA / 1000; // sama dengan v.dU × (1+g)^n, tapi lebih transparan
+    // Demand proyeksi: skala proporsional dengan pertumbuhan penduduk
+    const kUSDA = v.dU / v.N * 1000;
+    const kBPS = v.dB / v.N * 1000;
+    const dFb = nF * kBPS / 1000;
+    const dFu = nF * kUSDA / 1000;
     const dF = dMode === "usda" ? dFu : dFb;
-    return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, lRF, yA, yRef, aF, bau, ref, refL, nF, dF, gkgFuture, kUSDA };
+    return { rE, gkg, pB, d, margin, ssr, nL, pL, pA, pr, lR, lRF, yA, yRef, aF, bau, ref, refL, nF, dF, gkgFuture, kUSDA, kBPS, kPerKap };
   }, [v, dMode]);
 
   return (
@@ -190,7 +195,7 @@ export default function App() {
 
         <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>🍚 Sisi Konsumsi (Demand)</div>
         <Sl label="Penduduk (N)" unit="juta" value={v.N} min={270} max={310} step={0.1} onChange={se("N")} src="penduduk" sub="Jumlah penduduk Indonesia" />
-        <Sl label="Konsumsi/kapita (k)" unit="kg/thn" value={v.k} min={70} max={110} step={0.1} onChange={se("k")} color={C.amber} src="konsumsi" sub="Konsumsi langsung (RT + makan luar)" />
+        <Sl label="Kebutuhan BPS (Bapanas)" unit="jt ton" value={v.dB} min={25} max={38} step={0.01} onChange={se("dB")} color={C.green} src="konsumsi" sub="Neraca pangan Bapanas — konsumsi langsung + institusional" />
         <Sl label="USDA Total Utilization" unit="jt ton" value={v.dU} min={30} max={45} step={0.1} onChange={se("dU")} color={C.red} src="dUSDA" sub="Konsumsi total termasuk waste, feed, seed" />
 
         <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>⚠️ Faktor Struktural</div>
@@ -251,8 +256,82 @@ export default function App() {
             tex={String.raw`R_{\text{eff}} = R_{\text{SKGB}} \times (1 - s_{\text{GKG}}) \times (1 - s_{\text{beras}})`}
             resultTex={String.raw`= ${v.rSKGB.toFixed(1)}\% \times ${(100-v.sG).toFixed(1)}\% \times ${(100-v.sB).toFixed(1)}\% = \boxed{${(m.rE*100).toFixed(2)}\%}`}
             color={C.purple}
-            explain={`Selisih ${v.rSKGB.toFixed(0)}% vs ${(m.rE*100).toFixed(0)}% = ${(m.gkg*(v.rSKGB/100-m.rE)).toFixed(2)} juta ton beras yang "hilang" sebelum sampai konsumen (benih, pakan, susut simpan, tercecer)`}
+            explain={`Selisih ${v.rSKGB.toFixed(0)}% vs ${(m.rE*100).toFixed(0)}% = ${(m.gkg*(v.rSKGB/100-m.rE)).toFixed(2)} juta ton beras yang "hilang" sebelum sampai konsumen`}
           />
+
+          <Narasi>
+            <strong>Ke mana perginya {(v.rSKGB - m.rE*100).toFixed(1)}% itu?</strong> Diagram resmi BPS (Sensus Ekonomi 2026) menunjukkan alur konversi gabah → beras secara detail:
+          </Narasi>
+
+          {/* Flow Diagram BPS */}
+          <div style={{ background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: "14px 10px", marginBottom: 10, overflowX: "auto" }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: C.cyan, marginBottom: 10, textAlign: "center" }}>ALUR KONVERSI GKG → BERAS PANGAN (Rata-rata Nasional — SKGB 2018 & NBM)</div>
+
+            {/* Main flow */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, flexWrap: "nowrap", minWidth: 500 }}>
+              {/* GKG */}
+              <div style={{ textAlign: "center", padding: "8px 6px", background: C.cyanD, borderRadius: 8, border: `1px solid ${C.cyan}33`, minWidth: 60 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: C.cyan }}>GKG</div>
+                <div style={{ fontSize: 8, color: C.t3 }}>100%</div>
+              </div>
+
+              <div style={{ color: C.t3, fontSize: 10 }}>→</div>
+
+              {/* Susut & non-pangan GKG */}
+              <div style={{ textAlign: "center", padding: "6px", minWidth: 80 }}>
+                <div style={{ fontSize: 8, color: C.red, lineHeight: 1.4 }}>
+                  −{v.sG.toFixed(2)}%
+                </div>
+                <div style={{ fontSize: 7, color: C.t3, lineHeight: 1.3 }}>
+                  susut 4,92%<br/>pakan 0,44%<br/>industri 0,56%<br/>benih 0,90%
+                </div>
+              </div>
+
+              <div style={{ color: C.t3, fontSize: 10 }}>→</div>
+
+              {/* GKG utk diolah */}
+              <div style={{ textAlign: "center", padding: "8px 6px", background: C.amberD, borderRadius: 8, border: `1px solid ${C.amber}33`, minWidth: 70 }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: C.amber }}>GKG Olah</div>
+                <div style={{ fontSize: 9, fontWeight: 800, color: C.amber, fontFamily: "'Space Mono',monospace" }}>{(100-v.sG).toFixed(2)}%</div>
+              </div>
+
+              <div style={{ color: C.t3, fontSize: 10 }}>→</div>
+
+              {/* Penggilingan */}
+              <div style={{ textAlign: "center", padding: "6px", minWidth: 60 }}>
+                <div style={{ fontSize: 8, color: C.purple }}>×{v.rSKGB}%</div>
+                <div style={{ fontSize: 7, color: C.t3 }}>rendemen<br/>SKGB</div>
+              </div>
+
+              <div style={{ color: C.t3, fontSize: 10 }}>→</div>
+
+              {/* Beras */}
+              <div style={{ textAlign: "center", padding: "8px 6px", background: C.purpleD, borderRadius: 8, border: `1px solid ${C.purple}33`, minWidth: 60 }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: C.purple }}>Beras</div>
+                <div style={{ fontSize: 9, fontWeight: 800, color: C.purple, fontFamily: "'Space Mono',monospace" }}>{((100-v.sG)/100*v.rSKGB).toFixed(2)}%</div>
+              </div>
+
+              <div style={{ color: C.t3, fontSize: 10 }}>→</div>
+
+              {/* Susut beras */}
+              <div style={{ textAlign: "center", padding: "6px", minWidth: 60 }}>
+                <div style={{ fontSize: 8, color: C.red }}>−{v.sB.toFixed(2)}%</div>
+                <div style={{ fontSize: 7, color: C.t3, lineHeight: 1.3 }}>susut 2,50%<br/>pakan 0,17%<br/>industri 0,66%</div>
+              </div>
+
+              <div style={{ color: C.t3, fontSize: 10 }}>→</div>
+
+              {/* Beras Pangan */}
+              <div style={{ textAlign: "center", padding: "8px 6px", background: C.greenD, borderRadius: 8, border: `1px solid ${C.green}33`, minWidth: 70 }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: C.green }}>Beras Pangan</div>
+                <div style={{ fontSize: 11, fontWeight: 800, color: C.green, fontFamily: "'Space Mono',monospace" }}>{(m.rE*100).toFixed(2)}%</div>
+              </div>
+            </div>
+
+            <div style={{ fontSize: 8.5, color: C.t3, textAlign: "center", marginTop: 8, fontStyle: "italic" }}>
+              Sumber: Alur Konversi Gabah Menjadi Beras — BPS / Sensus Ekonomi 2026 (SKGB 2018 & NBM Kementan)
+            </div>
+          </div>
 
           <Narasi>Dengan memasukkan data 2025:</Narasi>
 
@@ -296,7 +375,7 @@ export default function App() {
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
             {[
-              { id: "bps", label: "BPS/Bapanas", desc: "Hanya konsumsi langsung (makan)", val: m.dBPS.toFixed(2), col: C.green, sk: "dBapanas" },
+              { id: "bps", label: "BPS/Bapanas", desc: "Neraca pangan: konsumsi + MBG + institusional", val: v.dB.toFixed(2), col: C.green, sk: "dBapanas" },
               { id: "usda", label: "USDA", desc: "Total: makan + waste + industri + pakan", val: v.dU.toFixed(1), col: C.red, sk: "dUSDA" },
             ].map(x => (
               <button key={x.id} onClick={() => setDMode(x.id)} style={{
@@ -313,16 +392,16 @@ export default function App() {
           </div>
 
           {dMode === "bps" ? (
-            <TexBlock tex={String.raw`D_{\text{BPS}} = ${v.N.toFixed(1)} \text{ jt jiwa} \times \frac{${v.k.toFixed(1)} \text{ kg}}{1000}`}
-              resultTex={String.raw`= \boxed{${m.dBPS.toFixed(2)} \text{ juta ton}}`} color={C.green}
-              explain="Hanya menghitung konsumsi pangan langsung: makan di rumah + makan di luar rumah. Tidak termasuk waste, industri, pakan, benih." />
+            <TexBlock tex={String.raw`D_{\text{BPS}} = \text{Neraca Pangan Bapanas (per provinsi)}`}
+              resultTex={String.raw`= \boxed{${v.dB.toFixed(2)} \text{ juta ton}}`} color={C.green}
+              explain={`Angka langsung dari Bapanas — dihitung per provinsi, mencakup konsumsi rumah tangga, makan luar, program MBG, dan kebutuhan institusional. Per kapita = ${m.kBPS.toFixed(1)} kg/kapita/tahun.`} />
           ) : (
             <TexBlock tex={String.raw`D_{\text{USDA}} = \text{food} + \text{feed} + \text{seed} + \text{waste} + \text{industrial}`}
               resultTex={String.raw`= \boxed{${v.dU.toFixed(1)} \text{ juta ton}}`} color={C.red}
               explain="USDA menghitung 'consumption' sebagai total utilization — semua beras yang dibutuhkan negara, termasuk yang hilang di rantai pasok (12,7–20,1% menurut riset)." />
           )}
 
-          <Callout color={C.red} icon="🔑" title={`Ke mana ${(v.dU - m.dBPS).toFixed(1)} juta ton selisihnya?`}>
+          <Callout color={C.red} icon="🔑" title={`Ke mana ${(v.dU - v.dB).toFixed(1)} juta ton selisihnya?`}>
             Post-harvest loss sepanjang rantai pasok: <strong>12,7–20,1%</strong> dari GKG <Src k="loss" /><br />
             Waste rumah tangga: <strong>2,7–3,2 kg/kapita/tahun</strong> (~0,8 jt ton nasional)<br />
             Benih, pakan ternak, penggunaan industri<br /><br />
@@ -346,7 +425,7 @@ export default function App() {
           <Narasi>Perhatikan perbedaan drastis tergantung versi konsumsi yang dipilih:</Narasi>
 
           <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-            <Gauge ssr={m.pB / m.dBPS} label="SSR versi BPS" />
+            <Gauge ssr={m.pB / v.dB} label="SSR versi BPS" />
             <Gauge ssr={m.pB / v.dU} label="SSR versi USDA" />
           </div>
 
@@ -407,9 +486,9 @@ export default function App() {
           <div style={{ fontSize: 12, fontWeight: 700, color: C.amber, marginBottom: 4, marginTop: 8 }}>Tekanan 2: Penduduk Bertambah</div>
           <TexBlock
             tex={String.raw`\Delta D_{\text{penduduk}} = N \times g \times k`}
-            resultTex={String.raw`= ${v.N.toFixed(1)} \text{ jt} \times ${v.gP.toFixed(2)}\% \times ${v.k.toFixed(1)} \text{ kg} = \boxed{${(m.pA*1000).toFixed(0)} \text{ ribu ton/thn}}`}
+            resultTex={String.raw`= ${v.N.toFixed(1)} \text{ jt} \times ${v.gP.toFixed(2)}\% \times ${m.kPerKap.toFixed(1)} \text{ kg} = \boxed{${(m.pA*1000).toFixed(0)} \text{ ribu ton/thn}}`}
             color={C.amber}
-            explain={`Setiap tahun Indonesia menambah ~${(v.N*v.gP/100).toFixed(1)} juta jiwa baru — mereka butuh makan beras juga.`}
+            explain={`Konsumsi per kapita (${dMode.toUpperCase()}) = ${m.kPerKap.toFixed(1)} kg/tahun. Setiap tahun Indonesia menambah ~${(v.N*v.gP/100).toFixed(1)} juta jiwa baru.`}
           />
 
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8, marginTop: 8 }}>
@@ -528,9 +607,9 @@ export default function App() {
           ) : (
             <TexBlock
               tex={String.raw`D(${v.h}) = N_0 \times (1+g)^{${v.h}} \times k_{\text{BPS}}`}
-              resultTex={String.raw`= ${m.nF.toFixed(1)} \text{ jt} \times \frac{${v.k.toFixed(1)} \text{ kg}}{1000} = \boxed{${m.dF.toFixed(2)} \text{ jt ton}}`}
+              resultTex={String.raw`= ${m.nF.toFixed(1)} \text{ jt} \times \frac{${m.kBPS.toFixed(1)} \text{ kg}}{1000} = \boxed{${m.dF.toFixed(2)} \text{ jt ton}}`}
               color={C.purple}
-              explain={`Penduduk ${2025+v.h} diproyeksikan ${m.nF.toFixed(1)} juta jiwa, dikali konsumsi per kapita ${v.k.toFixed(1)} kg/tahun.`}
+              explain={`k_BPS = ${v.dB} jt ton ÷ ${v.N} jt jiwa × 1000 = ${m.kBPS.toFixed(1)} kg/kap/thn. Penduduk ${2025+v.h} = ${m.nF.toFixed(1)} juta.`}
             />
           )}
 
@@ -608,7 +687,7 @@ export default function App() {
             <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
               <div style={{ flex: 1, textAlign: "center", padding: "8px", background: C.greenD, borderRadius: 8 }}>
                 <div style={{ fontSize: 10, color: C.t3 }}>Versi BPS</div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: C.green, fontFamily: "'Space Mono',monospace" }}>+{(m.pB - m.dBPS).toFixed(2)} jt</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: C.green, fontFamily: "'Space Mono',monospace" }}>+{(m.pB - v.dB).toFixed(2)} jt</div>
                 <div style={{ fontSize: 10, color: C.green }}>Surplus ✅</div>
               </div>
               <div style={{ flex: 1, textAlign: "center", padding: "8px", background: C.redD, borderRadius: 8 }}>
@@ -633,7 +712,7 @@ export default function App() {
 
         <div style={{ textAlign: "center", fontSize: 9, color: C.t3, lineHeight: 1.8, padding: "8px 0 20px" }}>
           Sumber: BPS • USDA PSD • Bapanas • Kementan • SKGB 2025 • Litbang Pertanian • Sensus Pertanian 2023 • Suryana 2024<br />
-          Kalkulasi: Alif Towew — April 2026<br />
+          Kalkulasi: Claude AI × Alif Towew — April 2026<br />
           <span style={{ color: C.cyan, fontWeight: 700 }}>#SemuaBisaDihitung</span>
         </div>
       </div>
