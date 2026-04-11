@@ -131,7 +131,9 @@ const HIST = [
 export default function App() {
   const [sb, setSb] = useState(false);
   const [dMode, setDMode] = useState("usda");
-  const [v, setV] = useState({ A: 11.35, Y: 5.31, rSKGB: 64.12, sG: 7.3, sB: 3.3, N: 287.6, k: 92.1, dU: 37.8, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 });
+  // Default: BPS Angka Tetap (rilis 2 Feb 2026). sG dikalibrasi agar model reproduksi P_beras = 34,69 jt ton.
+  const DEFAULTS = { A: 11.32, Y: 5.32, rSKGB: 64.12, sG: 7.05, sB: 3.3, N: 287.6, k: 92.1, dU: 37.8, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 };
+  const [v, setV] = useState(DEFAULTS);
   const se = useCallback((k) => (val) => setV(p => ({ ...p, [k]: val })), []);
 
   const m = useMemo(() => {
@@ -142,16 +144,21 @@ export default function App() {
     const nL = (v.konv - v.cetak) / 1000;
     const pL = nL * v.Y * rE; const pA = (v.N * v.gP / 100) * v.k / 1e6;
     const pr = pL + pA;
+    // Loss reduction baseline (untuk display di section Solusi)
     const lR = gkg * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
     const yA = v.A * v.dY * rE;
     const n = v.h; const aF = v.A - nL * n;
     const bau = aF * (v.Y + 0.04 * n) * rE;
-    const ref = aF * (v.Y + v.dY * n) * rE;
-    const refL = ref + lR;
+    const yRef = v.Y + v.dY * n;
+    const ref = aF * yRef * rE;
+    // FIX: loss reduction harus pakai GKG PROYEKSI, bukan GKG baseline
+    const gkgFuture = aF * yRef;
+    const lRF = gkgFuture * ((v.lN - v.lT) / 100) * (v.rSKGB / 100);
+    const refL = ref + lRF;
     const nF = v.N * Math.pow(1 + v.gP / 100, n);
     const dFb = nF * v.k / 1000; const dFu = v.dU * Math.pow(1 + v.gP / 100, n) * 0.98;
     const dF = dMode === "usda" ? dFu : dFb;
-    return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, yA, aF, bau, ref, refL, nF, dF };
+    return { rE, gkg, pB, dBPS, d, margin, ssr, nL, pL, pA, pr, lR, lRF, yA, aF, bau, ref, refL, nF, dF, gkgFuture };
   }, [v, dMode]);
 
   return (
@@ -192,7 +199,7 @@ export default function App() {
         <Sl label="Kenaikan Yield/thn" unit="ton/ha" value={v.dY} min={0.02} max={0.25} step={0.01} onChange={se("dY")} sub="Historis: 0,04 — Target reformasi: 0,12" />
         <Sl label="Horizon Proyeksi" unit="tahun" value={v.h} min={1} max={15} step={1} onChange={se("h")} />
 
-        <button onClick={() => setV({ A:11.35,Y:5.31,rSKGB:64.12,sG:7.3,sB:3.3,N:287.6,k:92.1,dU:37.8,konv:96.5,cetak:25,gP:1.09,lN:15,lT:8,dY:0.12,h:5 })}
+        <button onClick={() => setV(DEFAULTS)}
           style={{ width: "100%", padding: "10px", background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 8, color: C.t2, fontSize: 11, cursor: "pointer", marginTop: 12 }}>↺ Reset ke Default</button>
       </div>
 
@@ -251,13 +258,19 @@ export default function App() {
           />
 
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-            <Met title="Luas Panen" value={v.A.toFixed(2)} unit="jt ha" color={C.cyan} icon="📐" src="luasPanen25" note="Naik 12,98% dari 2024" />
+            <Met title="Luas Panen" value={v.A.toFixed(2)} unit="jt ha" color={C.cyan} icon="📐" src="luasPanen25" note="Naik 12,69% dari 2024" />
             <Met title="Yield GKG" value={v.Y.toFixed(2)} unit="ton/ha" color={C.amber} icon="🌱" src="luasPanen25" note="Hanya naik 0,6% YoY" />
             <Met title="Produksi Beras" value={m.pB.toFixed(2)} unit="jt ton" color={C.green} icon="🍚" src="prodBPS" note="Rekor tertinggi!" />
           </div>
 
           <Callout color={C.amber} icon="⚠️" title="Kenapa produksi 2025 melonjak 13,3%?">
-            Hampir seluruhnya dari <strong>ekspansi luas panen (+12,98%)</strong>, bukan peningkatan produktivitas (+0,6%). La Niña memberi curah hujan melimpah → petani bisa tanam lebih awal dan lebih sering. Artinya: <strong>lonjakan ini bersifat siklikal (tergantung cuaca), bukan struktural</strong>.
+            Hampir seluruhnya dari <strong>ekspansi luas panen (+12,69%)</strong>, bukan peningkatan produktivitas (+0,6%). La Niña memberi curah hujan melimpah → petani bisa tanam lebih awal dan lebih sering. Artinya: <strong>lonjakan ini bersifat siklikal (tergantung cuaca), bukan struktural</strong>.
+          </Callout>
+
+          <Callout color={C.cyan} icon="🔬" title="Kalibrasi Model vs Data Riil BPS">
+            <strong>BPS Angka Tetap (2 Feb 2026):</strong> A = 11,32 jt ha · GKG = 60,21 jt ton · P_beras = 34,69 jt ton <Src k="prodBPS" /><br />
+            <strong>Model dashboard ini:</strong> A = {v.A.toFixed(2)} · GKG = {m.gkg.toFixed(2)} · P_beras = {m.pB.toFixed(2)} jt ton<br />
+            <strong>Selisih:</strong> {Math.abs(m.pB - 34.69).toFixed(3)} jt ton ({(Math.abs(m.pB - 34.69) / 34.69 * 100).toFixed(2)}%) — {Math.abs(m.pB - 34.69) < 0.1 ? "✅ terkalibrasi baik" : "⚠️ perlu dicek ulang parameter"}
           </Callout>
         </Box>
 
