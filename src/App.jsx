@@ -260,7 +260,7 @@ export default function App() {
           />
 
           <Narasi>
-            <strong>Ke mana perginya {(v.rSKGB - m.rE*100).toFixed(2)}% itu?</strong> Diagram resmi BPS (Sensus Ekonomi 2026) menunjukkan alur konversi gabah → beras secara detail:
+            <strong>Ke mana perginya {(v.rSKGB - m.rE*100).toFixed(2)}% itu?</strong> Diagram resmi BPS menunjukkan alur konversi gabah → beras secara detail:
           </Narasi>
 
           {/* Flow Diagram BPS */}
@@ -329,7 +329,7 @@ export default function App() {
             </div>
 
             <div style={{ fontSize: 8.5, color: C.t3, textAlign: "center", marginTop: 8, fontStyle: "italic" }}>
-              Sumber: Alur Konversi Gabah Menjadi Beras — BPS / Sensus Ekonomi 2026 (SKGB 2018 & NBM Kementan)
+              Sumber: Alur Konversi Gabah Menjadi Beras — BPS (SKGB 2018 & NBM Kementan)
             </div>
           </div>
 
