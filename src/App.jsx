@@ -35,7 +35,7 @@ function Tex({ children, display, color }) {
 /* ── Sources ── */
 const SRC = {
   luasPanen25: ["BPS Angka Tetap 2025", "https://www.bps.go.id/en/pressrelease/2026/02/02/2545/luas-panen-padi-pada-tahun-2025-mencapai-sekitar-11-32-juta-hektare-dengan-produksi-padi-sebanyak-60-21-juta-ton-gabah-kering-giling--gkg-.html"],
-  skgb: ["SKGB 2025 — BPS", "https://sumbabaratdayakab.bps.go.id/id/news/2025/08/01/116/survei-konversi-gabah-beras--skgb--2025.html"],
+  skgb: ["SKGB 2018 — BPS", "https://www.bps.go.id/id/publication/2018/12/21/029eabe94ce2660ca5ade63a/konversi-gabah-ke-beras--skgb--tahun-2018.html"],
   penduduk: ["BPS DTSEN v3", "https://news.detik.com/berita/d-8209414/bps-catat-jumlah-penduduk-indonesia-naik-kini-287-6-juta-jiwa"],
   konsumsi: ["Bapanas 2024", "https://badanpangan.go.id/blog/post/indonesia-raih-swasembada-beras-bapanas-ungkap-tiga-indikatornya"],
   dUSDA: ["USDA Grain & Feed 2024", "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Grain+and+Feed+Update_Jakarta_Indonesia_ID2024-0045"],
@@ -132,14 +132,14 @@ export default function App() {
   const [sb, setSb] = useState(false);
   const [dMode, setDMode] = useState("usda");
   // Default: parameter resmi BPS — SKGB 2018 (64,02%), alur konversi NBM/Neraca Bahan Makanan
-  // Susut GKG: 4,92% tercecer + 0,44% pakan + 0,56% industri + 0,90% benih = 6,82%
-  // Susut Beras: 2,50% tercecer + 0,17% pakan + 0,66% industri = 3,33%
-  const DEFAULTS = { A: 11.32, Y: 5.32, rSKGB: 64.02, sG: 6.82, sB: 3.33, N: 287.6, dB: 31.19, dU: 37.8, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 };
+  // sG = GKG untuk diolah (93,18%) — sisanya: 4,92% tercecer + 0,44% pakan + 0,56% industri + 0,90% benih
+  // sB = Beras untuk pangan (96,67%) — sisanya: 2,50% tercecer + 0,17% pakan + 0,66% industri
+  const DEFAULTS = { A: 11.32, Y: 5.32, rSKGB: 64.02, sG: 93.18, sB: 96.67, N: 287.6, dB: 31.19, dU: 36.5, konv: 96.5, cetak: 25, gP: 1.09, lN: 15, lT: 8, dY: 0.12, h: 5 };
   const [v, setV] = useState(DEFAULTS);
   const se = useCallback((k) => (val) => setV(p => ({ ...p, [k]: val })), []);
 
   const m = useMemo(() => {
-    const rE = (v.rSKGB / 100) * (1 - v.sG / 100) * (1 - v.sB / 100);
+    const rE = (v.rSKGB / 100) * (v.sG / 100) * (v.sB / 100);
     const gkg = v.A * v.Y; const pB = gkg * rE;
     // BPS demand = langsung dari neraca pangan Bapanas (bukan N×k)
     const d = dMode === "usda" ? v.dU : v.dB;
@@ -189,9 +189,9 @@ export default function App() {
         <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "6px 0 6px" }}>🌾 Sisi Produksi (Supply)</div>
         <Sl label="Luas Panen (A)" unit="jt ha" value={v.A} min={8} max={14} step={0.05} onChange={se("A")} src="luasPanen25" sub="Total area sawah yang dipanen dalam setahun" />
         <Sl label="Produktivitas (Y)" unit="ton/ha" value={v.Y} min={4} max={7} step={0.01} onChange={se("Y")} color={C.amber} src="luasPanen25" sub="Rata-rata GKG yang dihasilkan per hektare" />
-        <Sl label="Rendemen SKGB" unit="%" value={v.rSKGB} min={55} max={70} step={0.1} onChange={se("rSKGB")} color={C.purple} src="skgb" sub="Konversi fisik GKG → beras di penggilingan" />
-        <Sl label="Susut GKG" unit="%" value={v.sG} min={3} max={15} step={0.1} onChange={se("sG")} color={C.red} sub="Porsi GKG untuk benih, pakan, industri, susut simpan" />
-        <Sl label="Susut Beras" unit="%" value={v.sB} min={1} max={10} step={0.1} onChange={se("sB")} color={C.red} sub="Beras tercecer & penggunaan non-pangan" />
+        <Sl label="Rendemen SKGB" unit="%" value={v.rSKGB} min={55} max={70} step={0.01} onChange={se("rSKGB")} color={C.purple} src="skgb" sub="Konversi fisik GKG → beras di penggilingan" />
+        <Sl label="GKG untuk Diolah (s_GKG)" unit="%" value={v.sG} min={85} max={99} step={0.01} onChange={se("sG")} color={C.amber} src="skgb" sub="Sisanya jadi benih, pakan, industri, susut simpan" />
+        <Sl label="Beras untuk Pangan (s_beras)" unit="%" value={v.sB} min={90} max={99.5} step={0.01} onChange={se("sB")} color={C.amber} src="skgb" sub="Sisanya tercecer, pakan, industri non-pangan" />
 
         <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>🍚 Sisi Konsumsi (Demand)</div>
         <Sl label="Penduduk (N)" unit="juta" value={v.N} min={270} max={310} step={0.1} onChange={se("N")} src="penduduk" sub="Jumlah penduduk Indonesia" />
@@ -249,18 +249,18 @@ export default function App() {
           />
 
           <Narasi>
-            Tapi ada jebakan di <strong style={{ color: C.purple }}>rendemen (R)</strong>. BPS melaporkan rendemen fisik penggilingan <strong>{v.rSKGB}%</strong>, namun tidak semua gabah masuk penggilingan — sebagian jadi benih, pakan ternak, atau susut di gudang. Maka BPS menghitung <em>rendemen efektif</em>:
+            Tapi ada jebakan di <strong style={{ color: C.purple }}>rendemen (R)</strong>. BPS melaporkan rendemen fisik penggilingan <strong>{v.rSKGB.toFixed(2)}%</strong> <Src k="skgb" />, namun tidak semua gabah masuk penggilingan — sebagian jadi benih, pakan ternak, atau susut di gudang. Maka BPS menghitung <em>rendemen efektif</em>:
           </Narasi>
 
           <TexBlock
-            tex={String.raw`R_{\text{eff}} = R_{\text{SKGB}} \times (1 - s_{\text{GKG}}) \times (1 - s_{\text{beras}})`}
-            resultTex={String.raw`= ${v.rSKGB.toFixed(1)}\% \times ${(100-v.sG).toFixed(1)}\% \times ${(100-v.sB).toFixed(1)}\% = \boxed{${(m.rE*100).toFixed(2)}\%}`}
+            tex={String.raw`R_{\text{eff}} = R_{\text{SKGB}} \times s_{\text{GKG}} \times s_{\text{beras}}`}
+            resultTex={String.raw`= ${v.rSKGB.toFixed(2)}\% \times ${v.sG.toFixed(2)}\% \times ${v.sB.toFixed(2)}\% = \boxed{${(m.rE*100).toFixed(2)}\%}`}
             color={C.purple}
-            explain={`Selisih ${v.rSKGB.toFixed(0)}% vs ${(m.rE*100).toFixed(0)}% = ${(m.gkg*(v.rSKGB/100-m.rE)).toFixed(2)} juta ton beras yang "hilang" sebelum sampai konsumen`}
+            explain={`R_SKGB = rendemen penggilingan. s_GKG = 93,18% GKG yang masuk penggilingan (sisanya 6,82% jadi benih/pakan/industri/susut). s_beras = 96,67% beras untuk pangan (sisanya 3,33% tercecer/non-pangan). Total "hilang" = ${(m.gkg*(v.rSKGB/100-m.rE)).toFixed(2)} juta ton.`}
           />
 
           <Narasi>
-            <strong>Ke mana perginya {(v.rSKGB - m.rE*100).toFixed(1)}% itu?</strong> Diagram resmi BPS (Sensus Ekonomi 2026) menunjukkan alur konversi gabah → beras secara detail:
+            <strong>Ke mana perginya {(v.rSKGB - m.rE*100).toFixed(2)}% itu?</strong> Diagram resmi BPS (Sensus Ekonomi 2026) menunjukkan alur konversi gabah → beras secara detail:
           </Narasi>
 
           {/* Flow Diagram BPS */}
@@ -280,7 +280,7 @@ export default function App() {
               {/* Susut & non-pangan GKG */}
               <div style={{ textAlign: "center", padding: "6px", minWidth: 80 }}>
                 <div style={{ fontSize: 8, color: C.red, lineHeight: 1.4 }}>
-                  −{v.sG.toFixed(2)}%
+                  −{(100 - v.sG).toFixed(2)}%
                 </div>
                 <div style={{ fontSize: 7, color: C.t3, lineHeight: 1.3 }}>
                   susut 4,92%<br/>pakan 0,44%<br/>industri 0,56%<br/>benih 0,90%
@@ -292,14 +292,14 @@ export default function App() {
               {/* GKG utk diolah */}
               <div style={{ textAlign: "center", padding: "8px 6px", background: C.amberD, borderRadius: 8, border: `1px solid ${C.amber}33`, minWidth: 70 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: C.amber }}>GKG Olah</div>
-                <div style={{ fontSize: 9, fontWeight: 800, color: C.amber, fontFamily: "'Space Mono',monospace" }}>{(100-v.sG).toFixed(2)}%</div>
+                <div style={{ fontSize: 9, fontWeight: 800, color: C.amber, fontFamily: "'Space Mono',monospace" }}>{v.sG.toFixed(2)}%</div>
               </div>
 
               <div style={{ color: C.t3, fontSize: 10 }}>→</div>
 
               {/* Penggilingan */}
               <div style={{ textAlign: "center", padding: "6px", minWidth: 60 }}>
-                <div style={{ fontSize: 8, color: C.purple }}>×{v.rSKGB}%</div>
+                <div style={{ fontSize: 8, color: C.purple }}>×{v.rSKGB.toFixed(2)}%</div>
                 <div style={{ fontSize: 7, color: C.t3 }}>rendemen<br/>SKGB</div>
               </div>
 
@@ -308,14 +308,14 @@ export default function App() {
               {/* Beras */}
               <div style={{ textAlign: "center", padding: "8px 6px", background: C.purpleD, borderRadius: 8, border: `1px solid ${C.purple}33`, minWidth: 60 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: C.purple }}>Beras</div>
-                <div style={{ fontSize: 9, fontWeight: 800, color: C.purple, fontFamily: "'Space Mono',monospace" }}>{((100-v.sG)/100*v.rSKGB).toFixed(2)}%</div>
+                <div style={{ fontSize: 9, fontWeight: 800, color: C.purple, fontFamily: "'Space Mono',monospace" }}>{(v.sG/100*v.rSKGB).toFixed(2)}%</div>
               </div>
 
               <div style={{ color: C.t3, fontSize: 10 }}>→</div>
 
               {/* Susut beras */}
               <div style={{ textAlign: "center", padding: "6px", minWidth: 60 }}>
-                <div style={{ fontSize: 8, color: C.red }}>−{v.sB.toFixed(2)}%</div>
+                <div style={{ fontSize: 8, color: C.red }}>−{(100 - v.sB).toFixed(2)}%</div>
                 <div style={{ fontSize: 7, color: C.t3, lineHeight: 1.3 }}>susut 2,50%<br/>pakan 0,17%<br/>industri 0,66%</div>
               </div>
 
@@ -712,7 +712,7 @@ export default function App() {
 
         <div style={{ textAlign: "center", fontSize: 9, color: C.t3, lineHeight: 1.8, padding: "8px 0 20px" }}>
           Sumber: BPS • USDA PSD • Bapanas • Kementan • SKGB 2025 • Litbang Pertanian • Sensus Pertanian 2023 • Suryana 2024<br />
-          Kalkulasi: Claude AI × Alif Towew — April 2026<br />
+          Kalkulasi: Alif Towew — April 2026<br />
           <span style={{ color: C.cyan, fontWeight: 700 }}>#SemuaBisaDihitung</span>
         </div>
       </div>
