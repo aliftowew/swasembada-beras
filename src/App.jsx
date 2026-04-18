@@ -129,61 +129,12 @@ function Gauge({ ssr, label }) {
   </div>;
 }
 
-// Koordinat setiap provinsi di peta SVG (viewBox 900×400) — disesuaikan dengan geografis aktual
-const PROV_MAP = [
-  // Sumatera (x: 80-190, y: 90-285)
-  { nama: "Aceh",               x: 88,  y: 100 },
-  { nama: "Sumatera Utara",     x: 110, y: 135 },
-  { nama: "Sumatera Barat",     x: 125, y: 175 },
-  { nama: "Riau",               x: 145, y: 155 },
-  { nama: "Jambi",              x: 150, y: 195 },
-  { nama: "Sumatera Selatan",   x: 165, y: 235 },
-  { nama: "Bengkulu",           x: 140, y: 225 },
-  { nama: "Lampung",            x: 180, y: 265 },
-  // Kalimantan (x: 280-425, y: 120-270)
-  { nama: "Kalimantan Barat",   x: 305, y: 175 },
-  { nama: "Kalimantan Tengah",  x: 355, y: 195 },
-  { nama: "Kalimantan Selatan", x: 385, y: 230 },
-  // Sulawesi (x: 485-570, y: 130-245)
-  { nama: "Sulawesi Utara",     x: 530, y: 140 },
-  { nama: "Gorontalo",          x: 510, y: 155 },
-  { nama: "Sulawesi Tengah",    x: 520, y: 180 },
-  { nama: "Sulawesi Tenggara",  x: 550, y: 220 },
-  { nama: "Sulawesi Selatan",   x: 515, y: 225 },
-  // Jawa (x: 215-395, y: 290-325)
-  { nama: "Banten",             x: 225, y: 305 },
-  { nama: "Jawa Barat",         x: 265, y: 305 },
-  { nama: "DIY",                x: 325, y: 313 },
-  { nama: "Jawa Tengah",        x: 310, y: 305 },
-  { nama: "Jawa Timur",         x: 370, y: 310 },
-  // Bali-Nusa Tenggara
-  { nama: "Bali",               x: 425, y: 318 },
-  { nama: "NTB",                x: 475, y: 322 },
-  { nama: "NTT",                x: 550, y: 328 },
-  // Papua
-  { nama: "Papua Selatan",      x: 775, y: 275 },
-];
-
 const HIST = [
   { y: "2020", p: 31.33, imp: 0.36 }, { y: "2021", p: 31.36, imp: 0.41 },
   { y: "2022", p: 31.54, imp: 0.43 }, { y: "2023", p: 31.10, imp: 3.06 },
   { y: "2024", p: 30.63, imp: 4.52 },
 ];
 
-// Breakdown jenis sawah — Mulyani dkk. 2022 (basis 2020), yield & IP dikalibrasi ke 2025
-// Yield boost ×1,128 (trend 0,04 t/ha/thn × 5 thn) · IP boost ×1,143 (La Nina intensifikasi)
-// Total target: LBS × Y × IP = 7,384 × 5,32_weighted × 1,53_weighted = 60,21 jt ton GKG (match BPS)
-const LBS_TOTAL_2024 = 7.384; // jt ha
-const LAND_TYPES_BASELINE = {
-  irigasi:    { nama: "Irigasi",      luas: 3.979, yield: 5.89, IP: 1.68, koef: 10.22, warna: "#22d3ee", desc: "Sawah dengan irigasi teknis/semi/sederhana. Produktivitas tertinggi, bisa 2-3× tanam/tahun." },
-  tadah:      { nama: "Tadah Hujan",  luas: 2.173, yield: 4.74, IP: 1.35, koef: 6.73,  warna: "#f59e0b", desc: "Bergantung air hujan — risiko kekeringan musim kemarau." },
-  pasangSurut:{ nama: "Pasang Surut", luas: 0.798, yield: 4.50, IP: 1.43, koef: 5.90,  warna: "#a78bfa", desc: "Sawah rawa pesisir, dipengaruhi pasang laut." },
-  lebak:      { nama: "Lebak",        luas: 0.434, yield: 4.52, IP: 1.29, koef: 4.01,  warna: "#10b981", desc: "Sawah rawa pedalaman, air genangan musiman." },
-};
-
-// Standard deviasi produktivitas & IP (Mulyani 2022, Tabel 2 & 3)
-const SD_YIELD = { irigasi: 0.91, tadah: 1.15, pasangSurut: 0.95, lebak: 1.19 };
-const SD_IP    = { irigasi: 0.43, tadah: 1.08, pasangSurut: 0.40, lebak: 0.52 };
 
 // Historis luas baku sawah nasional (total, ha)
 const LBS_HISTORY = [
@@ -195,35 +146,7 @@ const LBS_HISTORY = [
   { tahun: 2024, luas: 7.38, sumber: "SK BPN 446.1/2024" },
 ];
 
-// Data produksi padi per provinsi 2024 (juta ton GKG) — BPS
-// Diurutkan dari terbesar ke terkecil
-const PROV_DATA = [
-  { nama: "Jawa Timur",         prod: 9.28, luas: 1.62, prov: 16 }, // Jatim
-  { nama: "Jawa Tengah",        prod: 8.89, luas: 1.55, prov: 14 },
-  { nama: "Jawa Barat",         prod: 8.63, luas: 1.61, prov: 13 },
-  { nama: "Sulawesi Selatan",   prod: 4.82, luas: 0.95, prov: 25 },
-  { nama: "Sumatera Selatan",   prod: 2.91, luas: 0.54, prov: 9 },
-  { nama: "Lampung",            prod: 2.45, luas: 0.52, prov: 10 },
-  { nama: "Sumatera Utara",     prod: 2.04, luas: 0.46, prov: 2 },
-  { nama: "Aceh",               prod: 1.79, luas: 0.30, prov: 1 },
-  { nama: "NTB",                prod: 1.47, luas: 0.29, prov: 23 },
-  { nama: "Banten",             prod: 1.46, luas: 0.29, prov: 11 },
-  { nama: "Kalimantan Selatan", prod: 1.16, luas: 0.28, prov: 19 },
-  { nama: "Kalimantan Barat",   prod: 0.97, luas: 0.29, prov: 17 },
-  { nama: "Sulawesi Tengah",    prod: 0.87, luas: 0.20, prov: 26 },
-  { nama: "Jambi",              prod: 0.50, luas: 0.13, prov: 7 },
-  { nama: "NTT",                prod: 0.86, luas: 0.24, prov: 24 },
-  { nama: "Riau",               prod: 0.21, luas: 0.05, prov: 4 },
-  { nama: "Sumatera Barat",     prod: 1.45, luas: 0.30, prov: 3 },
-  { nama: "Sulawesi Tenggara",  prod: 0.46, luas: 0.10, prov: 27 },
-  { nama: "Bali",               prod: 0.71, luas: 0.12, prov: 22 },
-  { nama: "Bengkulu",           prod: 0.26, luas: 0.06, prov: 8 },
-  { nama: "Kalimantan Tengah",  prod: 0.24, luas: 0.10, prov: 18 },
-  { nama: "Sulawesi Utara",     prod: 0.29, luas: 0.06, prov: 30 },
-  { nama: "Gorontalo",          prod: 0.26, luas: 0.05, prov: 29 },
-  { nama: "Papua Selatan",      prod: 0.22, luas: 0.06, prov: 38 },
-  { nama: "DIY",                prod: 0.39, luas: 0.07, prov: 15 },
-];
+
 
 export default function App() {
   const [sb, setSb] = useState(false);
@@ -235,14 +158,6 @@ export default function App() {
   const [v, setV] = useState(DEFAULTS);
   const se = useCallback((k) => (val) => setV(p => ({ ...p, [k]: val })), []);
 
-  // State untuk breakdown jenis sawah (Prof Brian request)
-  const [lands, setLands] = useState(LAND_TYPES_BASELINE);
-  const setLand = useCallback((key, field) => (val) => setLands(p => ({ ...p, [key]: { ...p[key], [field]: val } })), []);
-  const landTotals = useMemo(() => {
-    const luas = Object.values(lands).reduce((s, x) => s + x.luas, 0);
-    const gkg = Object.values(lands).reduce((s, x) => s + x.luas * x.yield * x.IP, 0);
-    return { luas, gkg };
-  }, [lands]);
 
   const m = useMemo(() => {
     const rE = (v.rSKGB / 100) * (v.sG / 100) * (v.sB / 100);
@@ -315,20 +230,8 @@ export default function App() {
         <Sl label="Kenaikan Yield/thn" unit="ton/ha" value={v.dY} min={0.02} max={0.25} step={0.01} onChange={se("dY")} sub="Historis: 0,04 — Target reformasi: 0,12" />
         <Sl label="Horizon Proyeksi" unit="tahun" value={v.h} min={1} max={15} step={1} onChange={se("h")} />
 
-        <div style={{ fontSize: 10, color: C.cyan, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, margin: "14px 0 6px" }}>🏞️ Per Jenis Sawah (Mulyani 2022)</div>
-        {Object.entries(lands).map(([k, l]) => (
-          <div key={k} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${C.bdr}` }}>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: l.warna, marginBottom: 4 }}>{l.nama}</div>
-            <Sl label="Luas" unit="jt ha" value={l.luas} min={0.1} max={5} step={0.01} onChange={setLand(k, "luas")} color={l.warna} />
-            <Sl label="Yield" unit="t/ha" value={l.yield} min={2} max={8} step={0.01} onChange={setLand(k, "yield")} color={l.warna} />
-            <Sl label="IP" unit="x/thn" value={l.IP} min={0.8} max={2.5} step={0.01} onChange={setLand(k, "IP")} color={l.warna} />
-          </div>
-        ))}
-        <button onClick={() => setLands(LAND_TYPES_BASELINE)}
-          style={{ width: "100%", padding: "6px", background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 6, color: C.t3, fontSize: 9.5, cursor: "pointer", marginBottom: 8 }}>↺ Reset Jenis Sawah</button>
-
-        <button onClick={() => { setV(DEFAULTS); setLands(LAND_TYPES_BASELINE); }}
-          style={{ width: "100%", padding: "10px", background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 8, color: C.t2, fontSize: 11, cursor: "pointer", marginTop: 4 }}>↺ Reset SEMUA ke Default</button>
+        <button onClick={() => setV(DEFAULTS)}
+          style={{ width: "100%", padding: "10px", background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 8, color: C.t2, fontSize: 11, cursor: "pointer", marginTop: 12 }}>↺ Reset ke Default</button>
       </div>
 
       {/* ── Header ── */}
@@ -587,267 +490,139 @@ export default function App() {
           </Callout>
         </Box>
 
-        {/* ④ DEKOMPOSISI PER JENIS SAWAH */}
-        <Box title="④ Dekomposisi: Produksi Per Jenis Lahan" icon="🏞️">
+        {/* ④ RANKING & TREN BULANAN PROVINSI */}
+        <Box title="④ Ranking Provinsi & Tren Bulanan Produksi" icon="📊">
           <Narasi>
-            Produksi beras Indonesia tidak datang dari satu jenis lahan. <strong>SK Menteri ATR/BPN No. 446.1/2024</strong> <Src k="lbs2024" /> menetapkan luas baku sawah nasional <strong>7,384 juta hektare</strong>, terbagi atas <strong>4 jenis</strong> dengan produktivitas yang sangat berbeda. Sawah irigasi Jawa bisa produktif 5,65 ton/ha, tapi sawah lebak Kalimantan hanya 3,15 ton/ha.
+            Produksi beras Indonesia <strong>sangat terkonsentrasi</strong> — 3 provinsi Jawa (Jatim, Jateng, Jabar) menyumbang <strong>~50% produksi nasional</strong>. Dan produksi <strong>berfluktuasi tajam setiap bulan</strong> mengikuti musim tanam, dengan puncak panen di Maret-April.
           </Narasi>
 
-          <Narasi>
-            Kalkulasi produksi per jenis sawah <Src k="mulyani" />:
-          </Narasi>
-
-          <TexBlock
-            tex={String.raw`P_i = A_i \times Y_i \times IP_i`}
-            explain="A_i = luas baku sawah jenis-i (ha) · Y_i = produktivitas (ton GKG/ha) · IP_i = indeks pertanaman (berapa kali ditanam/tahun) · Total produksi GKG = ΣP_i, dikali R_eff untuk dapat beras pangan"
-          />
-
-          {/* Tabel Breakdown */}
-          <div style={{ background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: "10px", marginBottom: 10, overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10.5 }}>
-              <thead>
-                <tr style={{ color: C.t3, textAlign: "left", borderBottom: `1px solid ${C.bdr}` }}>
-                  <th style={{ padding: "6px 4px" }}>Jenis</th>
-                  <th style={{ padding: "6px 4px", textAlign: "right" }}>A (jt ha)</th>
-                  <th style={{ padding: "6px 4px", textAlign: "right" }}>Y (t/ha)</th>
-                  <th style={{ padding: "6px 4px", textAlign: "right" }}>IP</th>
-                  <th style={{ padding: "6px 4px", textAlign: "right" }}>GKG (jt)</th>
-                  <th style={{ padding: "6px 4px", textAlign: "right" }}>Share</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(lands).map(([k, l]) => {
-                  const gkg = l.luas * l.yield * l.IP;
-                  const totalGkg = Object.values(lands).reduce((s, x) => s + x.luas * x.yield * x.IP, 0);
-                  return (
-                    <tr key={k} style={{ borderBottom: `1px solid ${C.bdr}`, borderLeft: `3px solid ${l.warna}` }}>
-                      <td style={{ padding: "8px 6px", fontWeight: 700, color: l.warna }}>
-                        {l.nama}
-                        <div style={{ fontSize: 8.5, color: C.t3, fontWeight: 400, marginTop: 1 }}>{l.desc}</div>
-                      </td>
-                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t1 }}>{l.luas.toFixed(3)}</td>
-                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t1 }}>{l.yield.toFixed(2)}</td>
-                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t1 }}>{l.IP.toFixed(2)}</td>
-                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: l.warna, fontWeight: 700 }}>{gkg.toFixed(2)}</td>
-                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t2 }}>{(gkg/totalGkg*100).toFixed(1)}%</td>
-                    </tr>
-                  );
-                })}
-                <tr style={{ color: C.cyan, fontWeight: 800 }}>
-                  <td style={{ padding: "10px 6px" }}>TOTAL</td>
-                  <td style={{ padding: "10px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace" }}>{landTotals.luas.toFixed(3)}</td>
-                  <td colSpan={2}></td>
-                  <td style={{ padding: "10px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace" }}>{landTotals.gkg.toFixed(2)}</td>
-                  <td style={{ padding: "10px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace" }}>100%</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* Stacked Bar Visual */}
-          <div style={{ background: C.card2, borderRadius: 10, padding: "12px", marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: C.t3, fontWeight: 700, marginBottom: 8, textAlign: "center" }}>Kontribusi Setiap Jenis Sawah ke Total Produksi GKG</div>
-            <div style={{ display: "flex", height: 40, borderRadius: 6, overflow: "hidden", border: `1px solid ${C.bdr}` }}>
-              {Object.entries(lands).map(([k, l]) => {
-                const gkg = l.luas * l.yield * l.IP;
-                const pct = (gkg / landTotals.gkg) * 100;
-                return (
-                  <div key={k} title={`${l.nama}: ${gkg.toFixed(2)} jt ton (${pct.toFixed(1)}%)`}
-                    style={{ width: `${pct}%`, background: l.warna, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: "#000", fontFamily: "'Space Mono',monospace" }}>
-                    {pct > 8 && `${pct.toFixed(0)}%`}
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap", justifyContent: "center" }}>
-              {Object.entries(lands).map(([k, l]) => (
-                <div key={k} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 9.5, color: C.t2 }}>
-                  <div style={{ width: 10, height: 10, background: l.warna, borderRadius: 2 }} />
-                  {l.nama}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Kontrol: Target Cadangan 5 Juta Ton */}
-          <div style={{ padding: "14px", background: C.greenD, borderRadius: 10, border: `1px solid ${C.green}33`, marginBottom: 10 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: C.green, marginBottom: 8 }}>🎯 Target Cadangan Beras 5 Juta Ton</div>
-            <Narasi>
-              <strong>Pertanyaan:</strong> Apakah mungkin dengan <em>lahan tetap</em>, kenaikan produksi beras meningkat sampai cadangan beras mencapai <strong>5 juta ton</strong>?
-            </Narasi>
-
-            <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
-              <Met title="Produksi Beras Total" value={(landTotals.gkg * m.rE).toFixed(2)} unit="jt ton" color={C.cyan} icon="🍚" />
-              <Met title="Konsumsi BPS" value={v.dB.toFixed(2)} unit="jt ton" color={C.amber} icon="🍽️" />
-              <Met title="Cadangan Saat Ini" value={(landTotals.gkg * m.rE - v.dB >= 0 ? "+" : "") + (landTotals.gkg * m.rE - v.dB).toFixed(2)} unit="jt ton"
-                color={landTotals.gkg * m.rE - v.dB >= 5 ? C.green : landTotals.gkg * m.rE - v.dB >= 0 ? C.amber : C.red} icon="📦" />
-            </div>
-
-            {(() => {
-              const cadangan = landTotals.gkg * m.rE - v.dB;
-              const gap = 5 - cadangan;
-              const gapGKG = gap / m.rE;
-              return gap <= 0 ? (
-                <div style={{ padding: "8px 10px", background: C.greenD, borderRadius: 6, fontSize: 11, color: C.green, textAlign: "center" }}>
-                  ✅ <strong>Target 5 jt ton tercapai!</strong> Surplus {cadangan.toFixed(2)} jt ton {cadangan >= 5 && `(lebihan ${(cadangan - 5).toFixed(2)} jt ton)`}
-                </div>
-              ) : (
-                <div style={{ padding: "8px 10px", background: C.amberD, borderRadius: 6, fontSize: 11, color: C.t2, lineHeight: 1.6 }}>
-                  ⚠️ <strong>Masih kurang {gap.toFixed(2)} jt ton beras</strong> (setara {gapGKG.toFixed(2)} jt ton GKG) untuk mencapai target 5 jt ton cadangan.
-                  <br /><br />
-                  <strong style={{ color: C.cyan }}>💡 Simulasi:</strong> Jika produktivitas sawah <strong>irigasi saja</strong> naik +1 SD (+0,91 ton/ha), tambahan GKG = {(lands.irigasi.luas * 0.91 * lands.irigasi.IP).toFixed(2)} jt ton = <strong style={{ color: C.green }}>{(lands.irigasi.luas * 0.91 * lands.irigasi.IP * m.rE).toFixed(2)} jt ton beras</strong>. {lands.irigasi.luas * 0.91 * lands.irigasi.IP * m.rE >= gap ? "Cukup menutup gap! ✅" : "Perlu tambahan dari jenis lain juga."}
-                </div>
-              );
-            })()}
-          </div>
-
-          <Callout color={C.purple} icon="🔑" title="Insight Regresi Mulyani dkk. (R² = 0,90)">
-            Hasil regresi paper Litbang Pertanian menunjukkan <strong>koefisien kontribusi per jenis</strong> ke total produksi GKG:<br/>
-            • <strong style={{ color: C.cyan }}>Irigasi</strong>: +10,22 ton/ha (dampak terbesar!)<br/>
-            • <strong style={{ color: C.amber }}>Tadah Hujan</strong>: +6,73 ton/ha<br/>
-            • <strong style={{ color: C.purple }}>Pasang Surut</strong>: +5,90 ton/ha<br/>
-            • <strong style={{ color: C.green }}>Lebak</strong>: +4,01 ton/ha<br/><br/>
-            Artinya: <strong>1 hektare sawah irigasi hilang = 10,22 ton GKG hilang/tahun</strong>. Melindungi lahan irigasi Jawa jauh lebih strategis daripada cetak sawah baru di lebak — yang produktivitasnya hanya 40% dari irigasi.
-          </Callout>
-
-          <Callout color={C.amber} icon="📝" title={`Kalibrasi Data: IP 2020 (Mulyani) vs IP 2025 (BPS)`}>
-            Paper <strong>Mulyani 2022</strong> pakai data IP rata-rata 2020 (~1,34). Di <strong>2025</strong>, La Niña memicu petani tanam lebih sering — IP nasional naik ke <strong>1,53</strong>. Dashboard ini menggunakan IP yang sudah dikalibrasi ke level 2025 (boost ×1,161) sehingga total produksi cocok dengan BPS Angka Tetap: model = {landTotals.gkg.toFixed(2)} jt ton GKG × {(m.rE*100).toFixed(2)}% = {(landTotals.gkg * m.rE).toFixed(2)} jt ton beras (BPS aktual: 34,69).
-          </Callout>
-        </Box>
-
-        {/* ⑤ PETA PRODUKTIVITAS */}
-        <Box title="⑤ Peta Produktivitas Beras Indonesia" icon="🗺️">
-          <Narasi>
-            Produksi beras Indonesia <strong>sangat terkonsentrasi di Pulau Jawa</strong> — 3 provinsi Jawa (Jatim, Jateng, Jabar) menyumbang <strong>~50% produksi nasional</strong>. Peta di bawah menunjukkan kontribusi setiap provinsi (tahun 2024) <Src k="provProd" />.
-          </Narasi>
-
-          {/* Peta Indonesia SVG */}
-          <div style={{ background: C.card2, borderRadius: 10, padding: "14px 8px", marginBottom: 10, overflowX: "auto" }}>
-            <div style={{ fontSize: 10, color: C.t3, fontWeight: 700, marginBottom: 8, textAlign: "center" }}>
-              Produksi Padi Per Provinsi 2024 (juta ton GKG) — posisi geografis
-            </div>
-
-            <svg viewBox="0 0 900 400" style={{ width: "100%", minWidth: 500, display: "block" }}>
-              {/* Latar: outline kepulauan Indonesia (simplified) */}
-              <defs>
-                <filter id="glow">
-                  <feGaussianBlur stdDeviation="3" result="blur"/>
-                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
-              </defs>
-
-              {/* Sumatera */}
-              <path d="M 80,90 Q 90,80 110,95 L 140,130 L 165,170 L 190,215 Q 200,250 185,280 L 155,285 L 130,255 L 110,210 L 90,165 L 80,130 Z"
-                fill={C.card} stroke={C.bdr} strokeWidth="1.5" opacity="0.8"/>
-              {/* Kalimantan */}
-              <path d="M 300,120 Q 340,110 380,130 L 420,170 L 425,225 Q 400,265 360,270 L 320,255 L 295,215 L 285,170 Z"
-                fill={C.card} stroke={C.bdr} strokeWidth="1.5" opacity="0.8"/>
-              {/* Sulawesi */}
-              <path d="M 500,140 L 520,130 L 540,150 L 535,185 L 555,175 L 565,205 L 540,240 L 520,245 L 505,215 L 515,195 L 495,185 L 485,155 Z"
-                fill={C.card} stroke={C.bdr} strokeWidth="1.5" opacity="0.8"/>
-              {/* Jawa */}
-              <path d="M 215,290 L 265,285 L 320,290 L 365,295 L 395,305 L 395,320 L 360,325 L 310,320 L 260,315 L 220,308 Z"
-                fill={C.card} stroke={C.bdr} strokeWidth="1.5" opacity="0.8"/>
-              {/* Bali + NTB + NTT */}
-              <path d="M 415,310 L 450,310 L 485,315 L 525,322 L 570,325 L 605,330 L 605,340 L 570,338 L 525,335 L 485,330 L 450,325 L 415,322 Z"
-                fill={C.card} stroke={C.bdr} strokeWidth="1.5" opacity="0.8"/>
-              {/* Papua */}
-              <path d="M 690,180 Q 720,170 760,185 L 800,215 L 830,255 L 830,290 L 800,305 L 760,300 L 720,275 L 690,240 L 680,210 Z"
-                fill={C.card} stroke={C.bdr} strokeWidth="1.5" opacity="0.8"/>
-              {/* Maluku kecil */}
-              <circle cx="620" cy="225" r="10" fill={C.card} stroke={C.bdr} strokeWidth="1.2" opacity="0.7"/>
-              <circle cx="640" cy="250" r="8" fill={C.card} stroke={C.bdr} strokeWidth="1.2" opacity="0.7"/>
-
-              {/* Label pulau */}
-              <text x="130" y="80" fontSize="9" fill={C.t3} textAnchor="middle" fontWeight="600">SUMATERA</text>
-              <text x="355" y="108" fontSize="9" fill={C.t3} textAnchor="middle" fontWeight="600">KALIMANTAN</text>
-              <text x="525" y="120" fontSize="9" fill={C.t3} textAnchor="middle" fontWeight="600">SULAWESI</text>
-              <text x="300" y="345" fontSize="9" fill={C.t3} textAnchor="middle" fontWeight="600">JAWA</text>
-              <text x="510" y="355" fontSize="8" fill={C.t3} textAnchor="middle" fontWeight="600">BALI - NUSA TENGGARA</text>
-              <text x="760" y="165" fontSize="9" fill={C.t3} textAnchor="middle" fontWeight="600">PAPUA</text>
-              <text x="635" y="215" fontSize="7" fill={C.t3} textAnchor="middle">MALUKU</text>
-
-              {/* Bubble per provinsi */}
-              {PROV_MAP.map((p, i) => {
-                const prov = PROV_DATA.find(x => x.nama === p.nama);
-                if (!prov) return null;
-                const r = Math.max(6, Math.sqrt(prov.prod) * 8);
-                const col = prov.prod >= 5 ? C.cyan : prov.prod >= 2 ? C.green : prov.prod >= 1 ? C.amber : prov.prod >= 0.5 ? C.purple : C.red;
-                return (
-                  <g key={i}>
-                    <circle cx={p.x} cy={p.y} r={r} fill={col} fillOpacity="0.75" stroke={col} strokeWidth="1.5" filter="url(#glow)">
-                      <title>{`${prov.nama}: ${prov.prod} jt ton GKG · ${(prov.prod/prov.luas).toFixed(2)} t/ha`}</title>
-                    </circle>
-                    {prov.prod >= 2 && (
-                      <text x={p.x} y={p.y + 3} fontSize="9" fill="#000" fontWeight="800" textAnchor="middle" fontFamily="'Space Mono',monospace">
-                        {prov.prod.toFixed(1)}
-                      </text>
-                    )}
-                  </g>
-                );
-              })}
-
-              {/* Label top-5 */}
-              {PROV_DATA.slice(0, 5).map((prov, i) => {
-                const p = PROV_MAP.find(x => x.nama === prov.nama);
-                if (!p) return null;
-                return (
-                  <text key={i} x={p.x} y={p.y - Math.sqrt(prov.prod)*8 - 5} fontSize="9" fill={C.t1} textAnchor="middle" fontWeight="700">
-                    {prov.nama}
-                  </text>
-                );
-              })}
-            </svg>
-
-            {/* Legend */}
-            <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap", justifyContent: "center", fontSize: 9.5, color: C.t2 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-                <div style={{ width: 14, height: 14, background: C.cyan, borderRadius: "50%", opacity: 0.75 }} />≥5 jt
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-                <div style={{ width: 12, height: 12, background: C.green, borderRadius: "50%", opacity: 0.75 }} />2–5 jt
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-                <div style={{ width: 10, height: 10, background: C.amber, borderRadius: "50%", opacity: 0.75 }} />1–2 jt
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-                <div style={{ width: 9, height: 9, background: C.purple, borderRadius: "50%", opacity: 0.75 }} />0,5–1 jt
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
-                <div style={{ width: 8, height: 8, background: C.red, borderRadius: "50%", opacity: 0.75 }} />&lt;0,5 jt
-              </div>
-              <div style={{ fontSize: 9, color: C.t3, marginLeft: 8, fontStyle: "italic" }}>Ukuran bubble ∝ √produksi</div>
-            </div>
-          </div>
-
-          {/* Top 5 Highlight */}
-          <div style={{ padding: "12px", background: C.cyanD, borderRadius: 10, border: `1px solid ${C.cyan}22` }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: C.cyan, marginBottom: 8 }}>🏆 Top 5 Lumbung Pangan Indonesia</div>
-            {PROV_DATA.slice(0, 5).map((p, i) => {
-              const totalJawa3 = PROV_DATA.slice(0, 3).reduce((s, x) => s + x.prod, 0);
-              const nasional = 53.14; // GKG total 2024
+          {/* Ranking Top-10 */}
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.cyan, margin: "10px 0 6px" }}>🏆 Top-10 Provinsi Penghasil Padi 2024 (juta ton GKG)</div>
+          <div style={{ background: C.card2, borderRadius: 10, padding: "14px 10px", marginBottom: 12 }}>
+            {PROV_RANK_2024.map((p, i) => {
+              const maxProd = PROV_RANK_2024[0].p24;
+              const pct = (p.p24 / maxProd) * 100;
+              const delta = p.p24 - p.p23;
+              const deltaPct = (delta / p.p23 * 100);
+              const col = i < 3 ? C.cyan : i < 5 ? C.green : i < 8 ? C.amber : C.purple;
+              const productivity = p.p24 / p.luas24;
               return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: i < 4 ? `1px solid ${C.bdr}` : "none" }}>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: C.t3, width: 20 }}>{i + 1}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: C.t1 }}>{p.nama}</div>
-                    <div style={{ fontSize: 9, color: C.t3 }}>Produktivitas: {(p.prod / p.luas).toFixed(2)} ton/ha</div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: C.cyan, fontFamily: "'Space Mono',monospace" }}>{p.prod.toFixed(2)} jt</div>
-                    <div style={{ fontSize: 9, color: C.t3 }}>{(p.prod / nasional * 100).toFixed(1)}% nasional</div>
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: i < 9 ? `1px solid ${C.bdr}` : "none" }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: C.t3, width: 22, textAlign: "right" }}>{i + 1}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 3 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: C.t1 }}>{p.nama}</span>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: col, fontFamily: "'Space Mono',monospace" }}>{p.p24.toFixed(2)}</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <div style={{ flex: 1, height: 7, background: C.bdr, borderRadius: 3, overflow: "hidden" }}>
+                        <div style={{ width: `${pct}%`, height: "100%", background: col, transition: "width 0.4s" }} />
+                      </div>
+                      <span style={{ fontSize: 8.5, color: delta >= 0 ? C.green : C.red, fontFamily: "'Space Mono',monospace", minWidth: 45, textAlign: "right" }}>
+                        {delta >= 0 ? "+" : ""}{deltaPct.toFixed(1)}% YoY
+                      </span>
+                      <span style={{ fontSize: 8.5, color: C.t3, fontFamily: "'Space Mono',monospace", minWidth: 55, textAlign: "right" }}>
+                        {productivity.toFixed(2)} t/ha
+                      </span>
+                    </div>
                   </div>
                 </div>
               );
             })}
-            <div style={{ marginTop: 8, padding: "8px 10px", background: C.cyanD, borderRadius: 6, fontSize: 10.5, color: C.t2, lineHeight: 1.6 }}>
-              <strong style={{ color: C.cyan }}>Jawa trio (Jatim + Jateng + Jabar) = {PROV_DATA.slice(0, 3).reduce((s, x) => s + x.prod, 0).toFixed(2)} jt ton</strong> = {(PROV_DATA.slice(0, 3).reduce((s, x) => s + x.prod, 0) / 53.14 * 100).toFixed(0)}% produksi nasional. Hilangnya sawah Jawa = krisis pangan langsung.
+            <div style={{ marginTop: 10, padding: "8px 10px", background: C.cyanD, borderRadius: 6, fontSize: 10, color: C.t2, lineHeight: 1.6 }}>
+              <strong style={{ color: C.cyan }}>Jawa trio (Jatim + Jateng + Jabar) = {(PROV_RANK_2024.slice(0,3).reduce((s,x) => s + x.p24, 0)).toFixed(2)} jt ton GKG</strong> = {(PROV_RANK_2024.slice(0,3).reduce((s,x) => s + x.p24, 0) / 53.14 * 100).toFixed(0)}% produksi nasional 2024. Hilangnya sawah Jawa = krisis pangan langsung.
             </div>
           </div>
-        </Box>
 
-        {/* ⑥ HISTORIS LAHAN SAWAH */}
-        <Box title="⑥ Historis Lahan Sawah Nasional" icon="📉">
+          {/* Tren Bulanan Nasional */}
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.green, margin: "10px 0 6px" }}>📈 Tren Produksi Bulanan Nasional (2023-2025)</div>
+          <Narasi>
+            Produksi padi Indonesia <strong>tidak merata sepanjang tahun</strong> — puncaknya di Maret-April (panen utama), lembah di Januari dan Desember. Perhatikan <strong style={{ color: C.cyan }}>Maret 2025</strong>: produksi melonjak ke 12,82 jt ton GKG (+52% dari 2024), didorong La Niña yang memungkinkan tanam lebih awal <Src k="prodBPS" />.
+          </Narasi>
+
+          <div style={{ background: C.card2, borderRadius: 10, padding: "14px 12px", marginBottom: 10 }}>
+            {(() => {
+              const allVals = [...MONTHLY_PROD["2023"], ...MONTHLY_PROD["2024"], ...MONTHLY_PROD["2025"]];
+              const maxV = Math.max(...allVals) * 1.08;
+              const W = 680, H = 220, pad = { t: 15, r: 10, b: 40, l: 35 };
+              const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+              const xStep = iw / 11;
+              const yScale = (v) => pad.t + ih - (v / maxV) * ih;
+              const xScale = (i) => pad.l + i * xStep;
+              const years = [
+                { key: "2023", col: C.purple, dash: "4,3" },
+                { key: "2024", col: C.amber, dash: "4,3" },
+                { key: "2025", col: C.cyan, dash: "" },
+              ];
+              return (
+                <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", display: "block" }}>
+                  {/* Grid horizontal */}
+                  {[0, 3, 6, 9, 12].map(v => (
+                    <g key={v}>
+                      <line x1={pad.l} y1={yScale(v)} x2={W - pad.r} y2={yScale(v)} stroke={C.bdr} strokeDasharray="2,3" strokeWidth="0.5" />
+                      <text x={pad.l - 5} y={yScale(v) + 3} fontSize="9" fill={C.t3} textAnchor="end" fontFamily="'Space Mono',monospace">{v}</text>
+                    </g>
+                  ))}
+                  {/* Y-axis label */}
+                  <text x={5} y={pad.t - 5} fontSize="8.5" fill={C.t3} fontWeight="600">juta ton GKG</text>
+
+                  {/* Lines per year */}
+                  {years.map(yr => {
+                    const points = MONTHLY_PROD[yr.key].map((v, i) => `${xScale(i)},${yScale(v)}`).join(" ");
+                    return (
+                      <g key={yr.key}>
+                        <polyline points={points} fill="none" stroke={yr.col} strokeWidth="2" strokeDasharray={yr.dash} />
+                        {MONTHLY_PROD[yr.key].map((v, i) => (
+                          <circle key={i} cx={xScale(i)} cy={yScale(v)} r={yr.key === "2025" ? 3.5 : 2.5} fill={yr.col}>
+                            <title>{`${yr.key} ${MONTHLY_PROD.labels[i]}: ${v.toFixed(2)} jt ton GKG`}</title>
+                          </circle>
+                        ))}
+                      </g>
+                    );
+                  })}
+
+                  {/* X-axis labels */}
+                  {MONTHLY_PROD.labels.map((m, i) => (
+                    <text key={i} x={xScale(i)} y={H - pad.b + 15} fontSize="9.5" fill={C.t2} textAnchor="middle">{m}</text>
+                  ))}
+
+                  {/* Annotation: puncak Maret 2025 */}
+                  <g>
+                    <line x1={xScale(2)} y1={yScale(MONTHLY_PROD["2025"][2])} x2={xScale(2) + 30} y2={yScale(MONTHLY_PROD["2025"][2]) - 20} stroke={C.cyan} strokeWidth="0.8" />
+                    <text x={xScale(2) + 35} y={yScale(MONTHLY_PROD["2025"][2]) - 17} fontSize="9" fill={C.cyan} fontWeight="700">Puncak: 12,82 jt</text>
+                    <text x={xScale(2) + 35} y={yScale(MONTHLY_PROD["2025"][2]) - 7} fontSize="8" fill={C.t3}>La Niña boost</text>
+                  </g>
+
+                  {/* Legend */}
+                  <g transform={`translate(${W - 130}, ${pad.t + 5})`}>
+                    {years.map((yr, i) => (
+                      <g key={yr.key} transform={`translate(0, ${i * 14})`}>
+                        <line x1={0} y1={0} x2={20} y2={0} stroke={yr.col} strokeWidth="2" strokeDasharray={yr.dash} />
+                        <circle cx={10} cy={0} r="3" fill={yr.col} />
+                        <text x={26} y={3} fontSize="10" fill={C.t2} fontWeight={yr.key === "2025" ? "700" : "500"}>{yr.key}</text>
+                      </g>
+                    ))}
+                  </g>
+                </svg>
+              );
+            })()}
+
+            <div style={{ fontSize: 9.5, color: C.t3, marginTop: 6, textAlign: "center", fontStyle: "italic" }}>
+              Sumber: BPS Berita Resmi Statistik (BRS) bulanan — data hasil Survei Kerangka Sampel Area (KSA)
+            </div>
+          </div>
+
+          <Callout color={C.amber} icon="🔍" title="Insight: Siklus Musim Tanam Indonesia">
+            Produksi padi mengikuti <strong>3 subround musim tanam</strong>:<br/>
+            • <strong style={{ color: C.cyan }}>Jan-Apr (MT-I, musim hujan)</strong>: panen raya — 40-50% produksi tahunan<br/>
+            • <strong style={{ color: C.green }}>Mei-Ags (MT-II, gadu)</strong>: panen kedua — 30-35%<br/>
+            • <strong style={{ color: C.amber }}>Sep-Des (MT-III, kering)</strong>: panen kecil — 20-25%<br/><br/>
+            Ini berarti <strong>risiko pangan terbesar di Januari-Februari</strong> (stok nasional terdepresi menunggu panen Maret). Kalau panen Maret gagal (hama, banjir, kekeringan), defisit langsung terasa.
+          </Callout>
+        </Box>        </Box>
+
+        {/* ⑤ HISTORIS LAHAN SAWAH */}
+        <Box title="⑤ Historis Lahan Sawah Nasional" icon="📉">
           <Narasi>
             Luas baku sawah Indonesia <strong>terus menyusut</strong> meski dengan fluktuasi akibat revisi metode BPN-BPS. Antara 2019–2024, hilang <strong>80.000 hektare</strong> (netto, setelah cetak sawah baru) <Src k="kompasAdu" />.
           </Narasi>
@@ -918,8 +693,8 @@ export default function App() {
           </Callout>
         </Box>
 
-        {/* ⑦ TEKANAN STRUKTURAL */}
-        <Box title="⑦ Ancaman: Tekanan Struktural Tahunan" icon="⚠️">
+        {/* ⑥ TEKANAN STRUKTURAL */}
+        <Box title="⑥ Ancaman: Tekanan Struktural Tahunan" icon="⚠️">
           <Narasi>
             Bahkan jika 2025 surplus, Indonesia menghadapi <strong>dua tekanan permanen</strong> yang menggerogoti kapasitas produksi setiap tahun: <strong style={{ color: C.red }}>lahan sawah menyusut</strong> (jadi perumahan/industri) dan <strong style={{ color: C.amber }}>penduduk terus bertambah</strong>.
           </Narasi>
@@ -955,8 +730,8 @@ export default function App() {
           </div>
         </Box>
 
-        {/* ⑤ SOLUSI */}
-        <Box title="⑧ Solusi: Apa yang Harus Dilakukan?" icon="🔧">
+        {/* ⑦ SOLUSI */}
+        <Box title="⑦ Solusi: Apa yang Harus Dilakukan?" icon="🔧">
           <Narasi>
             Kabar baiknya: ada solusi <strong>yang sudah terbukti efektif di negara lain</strong>. Berikut dua solusi utama yang bisa dihitung dampaknya.
           </Narasi>
@@ -1012,8 +787,8 @@ export default function App() {
           </div>
         </Box>
 
-        {/* ⑥ PROYEKSI */}
-        <Box title={`⑨ Proyeksi ${v.h} Tahun ke Depan (${2025 + v.h})`} icon="📈">
+        {/* ⑧ PROYEKSI */}
+        <Box title={`⑧ Proyeksi ${v.h} Tahun ke Depan (${2025 + v.h})`} icon="📈">
           <Narasi>
             Bagaimana kondisi beras Indonesia <strong>{v.h} tahun ke depan ({2025 + v.h})</strong>? Untuk menjawabnya, kita perlu memproyeksikan <strong>dua hal</strong>: berapa produksi masa depan (supply) dan berapa kebutuhan masa depan (demand).
           </Narasi>
@@ -1121,8 +896,8 @@ export default function App() {
           </div>
         </Box>
 
-        {/* ⑦ KESIMPULAN */}
-        <Box title="⑩ Jadi, Apakah Indonesia Swasembada Beras?" icon="🎯">
+        {/* ⑨ KESIMPULAN */}
+        <Box title="⑨ Jadi, Apakah Indonesia Swasembada Beras?" icon="🎯">
           <div style={{ padding: "14px", background: m.margin >= 0 ? C.greenD : C.redD, borderRadius: 10, border: `1px solid ${m.margin >= 0 ? C.green : C.red}22`, textAlign: "center", marginBottom: 12 }}>
             <div style={{ fontSize: 9, color: C.t3, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Status Saat Ini (versi {dMode.toUpperCase()})</div>
             <Tex display color={m.margin >= 0 ? C.green : C.red}>{String.raw`\boxed{${m.margin >= 0 ? "\\text{SURPLUS}" : "\\text{DEFISIT}"} \quad ${Math.abs(m.margin).toFixed(2)} \text{ juta ton}}`}</Tex>
