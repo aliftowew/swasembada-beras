@@ -403,119 +403,8 @@ export default function App() {
           </Callout>
         </Box>
 
-        {/* ② DEMAND */}
-        <Box title="② Berapa Banyak Beras yang Kita Butuhkan?" icon="🍚">
-          <Narasi>
-            Kebutuhan beras nasional dihitung dari jumlah penduduk dikali konsumsi per kapita. Tapi <strong style={{ color: C.red }}>pertanyaan krusialnya: konsumsi versi siapa?</strong>
-          </Narasi>
-
-          <TexBlock
-            tex={String.raw`D = \underbrace{N}_{\text{penduduk}} \times \underbrace{k}_{\substack{\text{konsumsi} \\ \text{per kapita}}}`}
-            explain="N = total penduduk Indonesia · k = berapa kg beras dikonsumsi per orang per tahun"
-          />
-
-          <Narasi>
-            Ada <strong>dua versi</strong> yang menghasilkan angka sangat berbeda. Pilih salah satu untuk melihat dampaknya pada seluruh analisis:
-          </Narasi>
-
-          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-            {[
-              { id: "bps", label: "BPS/Bapanas", desc: "Neraca pangan: konsumsi + MBG + institusional", val: v.dB.toFixed(2), col: C.green, sk: "dBapanas" },
-              { id: "usda", label: "USDA", desc: "Total: makan + waste + industri + pakan", val: v.dU.toFixed(1), col: C.red, sk: "dUSDA" },
-            ].map(x => (
-              <button key={x.id} onClick={() => setDMode(x.id)} style={{
-                flex: 1, padding: "12px 8px", borderRadius: 10, cursor: "pointer", textAlign: "center",
-                background: dMode === x.id ? (x.id === "bps" ? C.greenD : C.redD) : C.card2,
-                border: `2px solid ${dMode === x.id ? x.col : C.bdr}`, transition: "all 0.2s",
-              }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: x.col }}>{x.label}</div>
-                <div style={{ fontSize: 16, fontWeight: 800, color: x.col, fontFamily: "'Space Mono',monospace", marginTop: 3 }}>{x.val} <span style={{ fontSize: 9 }}>jt ton</span></div>
-                <div style={{ fontSize: 9, color: C.t3, marginTop: 2 }}>{x.desc}</div>
-                <div style={{ marginTop: 3 }}><Src k={x.sk} /></div>
-              </button>
-            ))}
-          </div>
-
-          {dMode === "bps" ? (
-            <TexBlock tex={String.raw`D_{\text{BPS}} = \text{Neraca Pangan Bapanas (per provinsi)}`}
-              resultTex={String.raw`= \boxed{${v.dB.toFixed(2)} \text{ juta ton}}`} color={C.green}
-              explain={`Angka langsung dari Bapanas — dihitung per provinsi, mencakup konsumsi rumah tangga, makan luar, program MBG, dan kebutuhan institusional. Per kapita = ${m.kBPS.toFixed(1)} kg/kapita/tahun.`} />
-          ) : (
-            <TexBlock tex={String.raw`D_{\text{USDA}} = \text{food} + \text{feed} + \text{seed} + \text{waste} + \text{industrial}`}
-              resultTex={String.raw`= \boxed{${v.dU.toFixed(1)} \text{ juta ton}}`} color={C.red}
-              explain="USDA menghitung 'consumption' sebagai total utilization — semua beras yang dibutuhkan negara, termasuk yang hilang di rantai pasok (12,7–20,1% menurut riset)." />
-          )}
-
-          <Callout color={C.red} icon="🔑" title={`Ke mana ${(v.dU - v.dB).toFixed(1)} juta ton selisihnya?`}>
-            Post-harvest loss sepanjang rantai pasok: <strong>12,7–20,1%</strong> dari GKG <Src k="loss" /><br />
-            Waste rumah tangga: <strong>2,7–3,2 kg/kapita/tahun</strong> (~0,8 jt ton nasional)<br />
-            Benih, pakan ternak, penggunaan industri<br /><br />
-            <strong>Bukti empiris:</strong> Jika BPS benar surplus pada 2023–2024, mengapa Indonesia mengimpor <strong>3,06 juta ton (2023)</strong> dan <strong>4,52 juta ton (2024)</strong>? <Src k="impor24" />
-          </Callout>
-        </Box>
-
-        {/* ③ SSR */}
-        <Box title="③ Self-Sufficiency Ratio (SSR)" icon="⚖️">
-          <Narasi>
-            SSR adalah <strong>rasio produksi terhadap kebutuhan</strong>. Ini indikator utama yang dipakai FAO dan USDA untuk menilai apakah suatu negara swasembada pangan. Jika SSR ≥ 100%, artinya produksi lebih besar dari kebutuhan (surplus). Jika SSR ≥ 120%, artinya punya <em>buffer cadangan</em> yang aman.
-          </Narasi>
-
-          <TexBlock
-            tex={String.raw`\text{SSR} = \frac{P_{\text{beras}}}{D} \times 100\% = \frac{${m.pB.toFixed(2)}}{${m.d.toFixed(2)}}`}
-            resultTex={String.raw`= \boxed{${(m.ssr*100).toFixed(1)}\%} \quad \text{(versi ${dMode.toUpperCase()})}`}
-            color={m.ssr >= 1 ? C.green : C.red}
-            explain={m.ssr >= 1.2 ? "✅ Swasembada dengan buffer cadangan" : m.ssr >= 1 ? "⚠️ Swasembada marginal — surplus tipis, rentan guncangan" : "❌ Defisit — produksi tidak cukup memenuhi kebutuhan total"}
-          />
-
-          <Narasi>Perhatikan perbedaan drastis tergantung versi konsumsi yang dipilih:</Narasi>
-
-          <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-            <Gauge ssr={m.pB / v.dB} label="SSR versi BPS" />
-            <Gauge ssr={m.pB / v.dU} label="SSR versi USDA" />
-          </div>
-
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-            <Met title="Produksi" value={m.pB.toFixed(2)} unit="jt ton" color={C.cyan} icon="🌾" />
-            <Met title={`Demand (${dMode})`} value={m.d.toFixed(2)} unit="jt ton" color={dMode === "usda" ? C.red : C.green} icon="🍚" />
-            <Met title="Margin" value={(m.margin >= 0 ? "+" : "") + m.margin.toFixed(2)} unit="jt ton" color={m.margin >= 0 ? C.green : C.red} icon={m.margin >= 0 ? "✅" : "❌"} />
-          </div>
-
-          {/* Historis */}
-          <Narasi>
-            Grafik di bawah menunjukkan <strong>produksi beras</strong> dan <strong>impor</strong> selama 6 tahun terakhir. Perhatikan: tahun 2023–2024 Indonesia mengimpor masif, lalu 2025 tiba-tiba produksi melonjak berkat La Niña.
-          </Narasi>
-
-          <div style={{ padding: "12px", background: C.card2, borderRadius: 10, marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: C.t3, fontWeight: 700, marginBottom: 6 }}>Produksi Beras (juta ton) — <span style={{ color: C.red }}>merah = ada impor besar</span></div>
-            <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 100 }}>
-              {[...HIST, { y: "2025", p: m.pB, imp: 0 }].map((h, i) => {
-                const isHigh = h.y === "2025";
-                const hasImp = h.imp > 1;
-                const barColor = isHigh ? C.cyan : hasImp ? "#dc2626" : "#4b5563";
-                return (
-                  <div key={i} style={{ flex: 1, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, color: isHigh ? C.cyan : hasImp ? C.red : C.t2, fontFamily: "'Space Mono',monospace" }}>{h.p.toFixed(1)}</div>
-                    {h.imp > 0.5 && <div style={{ fontSize: 7.5, color: C.red, fontWeight: 700, marginBottom: 1 }}>+{h.imp.toFixed(1)} impor</div>}
-                    <div style={{ height: (h.p / 40) * 70, background: barColor, borderRadius: "4px 4px 0 0", width: "75%", transition: "height 0.4s" }} />
-                    <div style={{ fontSize: 8.5, color: C.t3, marginTop: 2 }}>{h.y}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <Met title="Stok CBP Bulog" value="4,59" unit="jt ton" color={C.cyan} icon="📦" src="stok" note="Rekor tertinggi sepanjang sejarah" />
-            <Met title="Harga Beras Mar'26" value="~15.200" unit="Rp/kg" color={C.amber} icon="💰" src="harga" note="Di atas HET Rp12.500" />
-          </div>
-
-          <Callout color={C.amber} icon="🤔" title="Kalau surplus, kenapa harga masih naik?">
-            Harga beras di pasar tetap <strong>di atas HET (Rp12.500/kg)</strong> sepanjang 2024–2026, bahkan premium tembus Rp17.250/kg. Ini menunjukkan ada <strong>bottleneck distribusi</strong> — beras tersedia di gudang, tapi belum tentu tersedia dengan harga terjangkau di seluruh wilayah.
-          </Callout>
-        </Box>
-
-        {/* ④ RANKING & TREN BULANAN PROVINSI */}
-        <Box title="④ Ranking Provinsi & Tren Bulanan Produksi" icon="📊">
+        {/* ② RANKING & TREN BULANAN PROVINSI */}
+        <Box title="② Ranking Provinsi & Tren Bulanan Produksi" icon="📊">
           <Narasi>
             Produksi beras Indonesia <strong>sangat terkonsentrasi</strong> — 3 provinsi Jawa (Jatim, Jateng, Jabar) menyumbang <strong>~50% produksi nasional</strong>. Dan produksi <strong>berfluktuasi tajam setiap bulan</strong> mengikuti musim tanam, dengan puncak panen di Maret-April.
           </Narasi>
@@ -645,8 +534,8 @@ export default function App() {
           </Callout>
         </Box>
 
-        {/* ⑤ HISTORIS LAHAN SAWAH */}
-        <Box title="⑤ Historis Lahan Sawah Nasional" icon="📉">
+        {/* ③ HISTORIS LAHAN SAWAH */}
+        <Box title="③ Historis Lahan Sawah Nasional" icon="📉">
           <Narasi>
             Luas baku sawah Indonesia <strong>terus menyusut</strong> meski dengan fluktuasi akibat revisi metode BPN-BPS. Antara 2019–2024, hilang <strong>80.000 hektare</strong> (netto, setelah cetak sawah baru) <Src k="kompasAdu" />.
           </Narasi>
@@ -717,8 +606,218 @@ export default function App() {
           </Callout>
         </Box>
 
-        {/* ⑥ TEKANAN STRUKTURAL */}
-        <Box title="⑥ Ancaman: Tekanan Struktural Tahunan" icon="⚠️">
+        {/* ④ DEKOMPOSISI JENIS SAWAH */}
+        <Box title="④ Dari Mana Datangnya 34,69 Juta Ton Itu?" icon="🏞️">
+          <Narasi>
+            Sekarang kita sudah tahu <strong>total produksi beras Indonesia 2025 = 34,69 jt ton</strong>. Tapi dari mana persisnya? Indonesia punya <strong>4 jenis sawah utama</strong> dengan karakteristik dan produktivitas yang sangat berbeda.
+          </Narasi>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
+            {[
+              { nama: "Irigasi", icon: "💧", warna: C.cyan, desc: "Teknis/semi/sederhana — dengan saluran air" },
+              { nama: "Tadah Hujan", icon: "🌧️", warna: C.amber, desc: "Mengandalkan curah hujan, rentan kekeringan" },
+              { nama: "Pasang Surut", icon: "🌊", warna: C.purple, desc: "Sawah rawa pesisir, dipengaruhi pasang laut" },
+              { nama: "Lebak", icon: "🏞️", warna: C.green, desc: "Sawah rawa pedalaman, genangan musiman" },
+            ].map((s, i) => (
+              <div key={i} style={{ padding: "10px 12px", background: C.card2, borderRadius: 8, border: `1px solid ${s.warna}33`, borderLeft: `3px solid ${s.warna}` }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: s.warna }}>{s.icon} {s.nama}</div>
+                <div style={{ fontSize: 9.5, color: C.t3, lineHeight: 1.5, marginTop: 2 }}>{s.desc}</div>
+              </div>
+            ))}
+          </div>
+
+          <Narasi>
+            Data terbaru yang publik tersedia (Mulyani dkk. 2022, basis LBS 2019) menunjukkan <strong>proporsi kontribusi produksi</strong> dari tiap jenis sawah. Proporsi ini relatif stabil dari tahun ke tahun karena bergantung pada infrastruktur fisik sawah itu sendiri. Jadi kita bisa "memecah" total BPS 2025 menjadi:
+          </Narasi>
+
+          {/* Dekomposisi Table */}
+          <div style={{ background: C.card2, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: "12px", marginBottom: 10, overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+              <thead>
+                <tr style={{ color: C.t3, textAlign: "left", borderBottom: `1px solid ${C.bdr}` }}>
+                  <th style={{ padding: "6px 4px" }}>Jenis Sawah</th>
+                  <th style={{ padding: "6px 4px", textAlign: "right" }}>Luas LBS</th>
+                  <th style={{ padding: "6px 4px", textAlign: "right" }}>Share Luas</th>
+                  <th style={{ padding: "6px 4px", textAlign: "right" }}>Share Produksi</th>
+                  <th style={{ padding: "6px 4px", textAlign: "right" }}>Beras 2025</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { nama: "Irigasi",      luas: 4.11, shareL: 55, shareP: 67.5, col: C.cyan,   icon: "💧" },
+                  { nama: "Tadah Hujan",  luas: 2.17, shareL: 29, shareP: 27.5, col: C.amber,  icon: "🌧️" },
+                  { nama: "Pasang Surut", luas: 0.80, shareL: 11, shareP: 3.5,  col: C.purple, icon: "🌊" },
+                  { nama: "Lebak",        luas: 0.36, shareL: 5,  shareP: 1.5,  col: C.green,  icon: "🏞️" },
+                ].map((j, i) => {
+                  const beras = m.pB * (j.shareP / 100);
+                  return (
+                    <tr key={i} style={{ borderBottom: i < 3 ? `1px solid ${C.bdr}` : "none" }}>
+                      <td style={{ padding: "8px 4px", color: j.col, fontWeight: 700 }}>{j.icon} {j.nama}</td>
+                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t2 }}>{j.luas.toFixed(2)} jt ha</td>
+                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t3, fontSize: 10 }}>{j.shareL}%</td>
+                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: j.col, fontSize: 10, fontWeight: 700 }}>{j.shareP}%</td>
+                      <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: j.col, fontWeight: 800 }}>{beras.toFixed(2)} jt</td>
+                    </tr>
+                  );
+                })}
+                <tr style={{ borderTop: `2px solid ${C.bdr}`, background: C.bdr + "33" }}>
+                  <td style={{ padding: "8px 4px", fontWeight: 800, color: C.t1 }}>TOTAL</td>
+                  <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.t1, fontWeight: 800 }}>7,44 jt ha</td>
+                  <td style={{ padding: "8px 4px", textAlign: "right", color: C.t3, fontSize: 10 }}>100%</td>
+                  <td style={{ padding: "8px 4px", textAlign: "right", color: C.t3, fontSize: 10 }}>100%</td>
+                  <td style={{ padding: "8px 4px", textAlign: "right", fontFamily: "'Space Mono',monospace", color: C.green, fontWeight: 800 }}>{m.pB.toFixed(2)} jt</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Visual bar: Share Luas vs Share Produksi */}
+          <div style={{ background: C.card2, borderRadius: 10, padding: "12px", marginBottom: 10 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: C.t2, marginBottom: 8, textAlign: "center" }}>
+              Share Luas vs Share Produksi — Timpang!
+            </div>
+            {[
+              { nama: "Irigasi",      shareL: 55, shareP: 67.5, col: C.cyan },
+              { nama: "Tadah Hujan",  shareL: 29, shareP: 27.5, col: C.amber },
+              { nama: "Pasang Surut", shareL: 11, shareP: 3.5,  col: C.purple },
+              { nama: "Lebak",        shareL: 5,  shareP: 1.5,  col: C.green },
+            ].map((j, i) => (
+              <div key={i} style={{ marginBottom: i < 3 ? 10 : 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, marginBottom: 3 }}>
+                  <span style={{ color: C.t1, fontWeight: 600 }}>{j.nama}</span>
+                  <span style={{ color: C.t3, fontFamily: "'Space Mono',monospace" }}>Luas {j.shareL}% → Prod {j.shareP}%</span>
+                </div>
+                <div style={{ display: "flex", gap: 3, height: 14 }}>
+                  <div style={{ flex: j.shareL, background: `${j.col}55`, borderRadius: "3px 0 0 3px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8, color: C.t1, fontWeight: 700 }}>L:{j.shareL}%</div>
+                  <div style={{ flex: j.shareP, background: j.col, borderRadius: "0 3px 3px 0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8, color: "#000", fontWeight: 800 }}>P:{j.shareP}%</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Callout color={C.cyan} icon="💡" title="Insight Kritis: Irigasi 55% lahan → 67,5% produksi">
+            Sawah irigasi <strong>hanya 55% dari luas sawah</strong> Indonesia, tapi menyumbang <strong>67,5% produksi</strong>. Artinya 1 hektare irigasi = <strong>~2× lipat output</strong> sawah rawa. Kenapa? Karena irigasi bisa tanam 2-3× setahun dengan yield tinggi, sementara sawah rawa cuma 1×.<br/><br/>
+            <strong>Implikasi kebijakan:</strong> Kehilangan 1 ha sawah irigasi di Jawa (konversi ke perumahan) <strong>TIDAK bisa digantikan</strong> oleh 1 ha cetak sawah baru di lahan rawa Kalimantan. Perlu ~3 ha rawa baru untuk mengganti output 1 ha irigasi yang hilang.
+          </Callout>
+
+          <Callout color={C.amber} icon="📝" title="Catatan Data">
+            Breakdown per jenis sawah di atas pakai proporsi kontribusi dari <strong>Mulyani dkk. 2022</strong> (Jurnal Sumberdaya Lahan) dan <strong>Wahyunto & Widiastuti</strong> (Litbang Pertanian) <Src k="mulyani" />. BPS & Kementan <strong>belum publish</strong> breakdown per jenis sawah untuk 2025 secara resmi. Proporsi kontribusi relatif stabil tahunan karena bergantung infrastruktur fisik, jadi dekomposisi ini cukup akurat untuk analisis kebijakan.
+          </Callout>
+        </Box>
+
+        {/* ⑤ DEMAND */}
+        <Box title="⑤ Berapa Banyak Beras yang Kita Butuhkan?" icon="🍚">
+          <Narasi>
+            Kebutuhan beras nasional dihitung dari jumlah penduduk dikali konsumsi per kapita. Tapi <strong style={{ color: C.red }}>pertanyaan krusialnya: konsumsi versi siapa?</strong>
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`D = \underbrace{N}_{\text{penduduk}} \times \underbrace{k}_{\substack{\text{konsumsi} \\ \text{per kapita}}}`}
+            explain="N = total penduduk Indonesia · k = berapa kg beras dikonsumsi per orang per tahun"
+          />
+
+          <Narasi>
+            Ada <strong>dua versi</strong> yang menghasilkan angka sangat berbeda. Pilih salah satu untuk melihat dampaknya pada seluruh analisis:
+          </Narasi>
+
+          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+            {[
+              { id: "bps", label: "BPS/Bapanas", desc: "Neraca pangan: konsumsi + MBG + institusional", val: v.dB.toFixed(2), col: C.green, sk: "dBapanas" },
+              { id: "usda", label: "USDA", desc: "Total: makan + waste + industri + pakan", val: v.dU.toFixed(1), col: C.red, sk: "dUSDA" },
+            ].map(x => (
+              <button key={x.id} onClick={() => setDMode(x.id)} style={{
+                flex: 1, padding: "12px 8px", borderRadius: 10, cursor: "pointer", textAlign: "center",
+                background: dMode === x.id ? (x.id === "bps" ? C.greenD : C.redD) : C.card2,
+                border: `2px solid ${dMode === x.id ? x.col : C.bdr}`, transition: "all 0.2s",
+              }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: x.col }}>{x.label}</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: x.col, fontFamily: "'Space Mono',monospace", marginTop: 3 }}>{x.val} <span style={{ fontSize: 9 }}>jt ton</span></div>
+                <div style={{ fontSize: 9, color: C.t3, marginTop: 2 }}>{x.desc}</div>
+                <div style={{ marginTop: 3 }}><Src k={x.sk} /></div>
+              </button>
+            ))}
+          </div>
+
+          {dMode === "bps" ? (
+            <TexBlock tex={String.raw`D_{\text{BPS}} = \text{Neraca Pangan Bapanas (per provinsi)}`}
+              resultTex={String.raw`= \boxed{${v.dB.toFixed(2)} \text{ juta ton}}`} color={C.green}
+              explain={`Angka langsung dari Bapanas — dihitung per provinsi, mencakup konsumsi rumah tangga, makan luar, program MBG, dan kebutuhan institusional. Per kapita = ${m.kBPS.toFixed(1)} kg/kapita/tahun.`} />
+          ) : (
+            <TexBlock tex={String.raw`D_{\text{USDA}} = \text{food} + \text{feed} + \text{seed} + \text{waste} + \text{industrial}`}
+              resultTex={String.raw`= \boxed{${v.dU.toFixed(1)} \text{ juta ton}}`} color={C.red}
+              explain="USDA menghitung 'consumption' sebagai total utilization — semua beras yang dibutuhkan negara, termasuk yang hilang di rantai pasok (12,7–20,1% menurut riset)." />
+          )}
+
+          <Callout color={C.red} icon="🔑" title={`Ke mana ${(v.dU - v.dB).toFixed(1)} juta ton selisihnya?`}>
+            Post-harvest loss sepanjang rantai pasok: <strong>12,7–20,1%</strong> dari GKG <Src k="loss" /><br />
+            Waste rumah tangga: <strong>2,7–3,2 kg/kapita/tahun</strong> (~0,8 jt ton nasional)<br />
+            Benih, pakan ternak, penggunaan industri<br /><br />
+            <strong>Bukti empiris:</strong> Jika BPS benar surplus pada 2023–2024, mengapa Indonesia mengimpor <strong>3,06 juta ton (2023)</strong> dan <strong>4,52 juta ton (2024)</strong>? <Src k="impor24" />
+          </Callout>
+        </Box>
+
+        {/* ⑥ SSR */}
+        <Box title="⑥ Self-Sufficiency Ratio (SSR)" icon="⚖️">
+          <Narasi>
+            SSR adalah <strong>rasio produksi terhadap kebutuhan</strong>. Ini indikator utama yang dipakai FAO dan USDA untuk menilai apakah suatu negara swasembada pangan. Jika SSR ≥ 100%, artinya produksi lebih besar dari kebutuhan (surplus). Jika SSR ≥ 120%, artinya punya <em>buffer cadangan</em> yang aman.
+          </Narasi>
+
+          <TexBlock
+            tex={String.raw`\text{SSR} = \frac{P_{\text{beras}}}{D} \times 100\% = \frac{${m.pB.toFixed(2)}}{${m.d.toFixed(2)}}`}
+            resultTex={String.raw`= \boxed{${(m.ssr*100).toFixed(1)}\%} \quad \text{(versi ${dMode.toUpperCase()})}`}
+            color={m.ssr >= 1 ? C.green : C.red}
+            explain={m.ssr >= 1.2 ? "✅ Swasembada dengan buffer cadangan" : m.ssr >= 1 ? "⚠️ Swasembada marginal — surplus tipis, rentan guncangan" : "❌ Defisit — produksi tidak cukup memenuhi kebutuhan total"}
+          />
+
+          <Narasi>Perhatikan perbedaan drastis tergantung versi konsumsi yang dipilih:</Narasi>
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+            <Gauge ssr={m.pB / v.dB} label="SSR versi BPS" />
+            <Gauge ssr={m.pB / v.dU} label="SSR versi USDA" />
+          </div>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+            <Met title="Produksi" value={m.pB.toFixed(2)} unit="jt ton" color={C.cyan} icon="🌾" />
+            <Met title={`Demand (${dMode})`} value={m.d.toFixed(2)} unit="jt ton" color={dMode === "usda" ? C.red : C.green} icon="🍚" />
+            <Met title="Margin" value={(m.margin >= 0 ? "+" : "") + m.margin.toFixed(2)} unit="jt ton" color={m.margin >= 0 ? C.green : C.red} icon={m.margin >= 0 ? "✅" : "❌"} />
+          </div>
+
+          {/* Historis */}
+          <Narasi>
+            Grafik di bawah menunjukkan <strong>produksi beras</strong> dan <strong>impor</strong> selama 6 tahun terakhir. Perhatikan: tahun 2023–2024 Indonesia mengimpor masif, lalu 2025 tiba-tiba produksi melonjak berkat La Niña.
+          </Narasi>
+
+          <div style={{ padding: "12px", background: C.card2, borderRadius: 10, marginBottom: 10 }}>
+            <div style={{ fontSize: 10, color: C.t3, fontWeight: 700, marginBottom: 6 }}>Produksi Beras (juta ton) — <span style={{ color: C.red }}>merah = ada impor besar</span></div>
+            <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 100 }}>
+              {[...HIST, { y: "2025", p: m.pB, imp: 0 }].map((h, i) => {
+                const isHigh = h.y === "2025";
+                const hasImp = h.imp > 1;
+                const barColor = isHigh ? C.cyan : hasImp ? "#dc2626" : "#4b5563";
+                return (
+                  <div key={i} style={{ flex: 1, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
+                    <div style={{ fontSize: 9, fontWeight: 700, color: isHigh ? C.cyan : hasImp ? C.red : C.t2, fontFamily: "'Space Mono',monospace" }}>{h.p.toFixed(1)}</div>
+                    {h.imp > 0.5 && <div style={{ fontSize: 7.5, color: C.red, fontWeight: 700, marginBottom: 1 }}>+{h.imp.toFixed(1)} impor</div>}
+                    <div style={{ height: (h.p / 40) * 70, background: barColor, borderRadius: "4px 4px 0 0", width: "75%", transition: "height 0.4s" }} />
+                    <div style={{ fontSize: 8.5, color: C.t3, marginTop: 2 }}>{h.y}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <Met title="Stok CBP Bulog" value="4,59" unit="jt ton" color={C.cyan} icon="📦" src="stok" note="Rekor tertinggi sepanjang sejarah" />
+            <Met title="Harga Beras Mar'26" value="~15.200" unit="Rp/kg" color={C.amber} icon="💰" src="harga" note="Di atas HET Rp12.500" />
+          </div>
+
+          <Callout color={C.amber} icon="🤔" title="Kalau surplus, kenapa harga masih naik?">
+            Harga beras di pasar tetap <strong>di atas HET (Rp12.500/kg)</strong> sepanjang 2024–2026, bahkan premium tembus Rp17.250/kg. Ini menunjukkan ada <strong>bottleneck distribusi</strong> — beras tersedia di gudang, tapi belum tentu tersedia dengan harga terjangkau di seluruh wilayah.
+          </Callout>
+        </Box>
+
+        {/* ⑦ TEKANAN STRUKTURAL */}
+        <Box title="⑦ Ancaman: Tekanan Struktural Tahunan" icon="⚠️">
           <Narasi>
             Bahkan jika 2025 surplus, Indonesia menghadapi <strong>dua tekanan permanen</strong> yang menggerogoti kapasitas produksi setiap tahun: <strong style={{ color: C.red }}>lahan sawah menyusut</strong> (jadi perumahan/industri) dan <strong style={{ color: C.amber }}>penduduk terus bertambah</strong>.
           </Narasi>
@@ -754,8 +853,8 @@ export default function App() {
           </div>
         </Box>
 
-        {/* ⑦ SOLUSI */}
-        <Box title="⑦ Solusi: Apa yang Harus Dilakukan?" icon="🔧">
+        {/* ⑧ SOLUSI */}
+        <Box title="⑧ Solusi: Apa yang Harus Dilakukan?" icon="🔧">
           <Narasi>
             Kabar baiknya: ada solusi <strong>yang sudah terbukti efektif di negara lain</strong>. Berikut dua solusi utama yang bisa dihitung dampaknya.
           </Narasi>
@@ -811,8 +910,8 @@ export default function App() {
           </div>
         </Box>
 
-        {/* ⑧ PROYEKSI */}
-        <Box title={`⑧ Proyeksi ${v.h} Tahun ke Depan (${2025 + v.h})`} icon="📈">
+        {/* ⑨ PROYEKSI */}
+        <Box title={`⑨ Proyeksi ${v.h} Tahun ke Depan (${2025 + v.h})`} icon="📈">
           <Narasi>
             Bagaimana kondisi beras Indonesia <strong>{v.h} tahun ke depan ({2025 + v.h})</strong>? Untuk menjawabnya, kita perlu memproyeksikan <strong>dua hal</strong>: berapa produksi masa depan (supply) dan berapa kebutuhan masa depan (demand).
           </Narasi>
@@ -920,8 +1019,8 @@ export default function App() {
           </div>
         </Box>
 
-        {/* ⑨ KESIMPULAN */}
-        <Box title="⑨ Jadi, Apakah Indonesia Swasembada Beras?" icon="🎯">
+        {/* ⑩ KESIMPULAN */}
+        <Box title="⑩ Jadi, Apakah Indonesia Swasembada Beras?" icon="🎯">
           <div style={{ padding: "14px", background: m.margin >= 0 ? C.greenD : C.redD, borderRadius: 10, border: `1px solid ${m.margin >= 0 ? C.green : C.red}22`, textAlign: "center", marginBottom: 12 }}>
             <div style={{ fontSize: 9, color: C.t3, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Status Saat Ini (versi {dMode.toUpperCase()})</div>
             <Tex display color={m.margin >= 0 ? C.green : C.red}>{String.raw`\boxed{${m.margin >= 0 ? "\\text{SURPLUS}" : "\\text{DEFISIT}"} \quad ${Math.abs(m.margin).toFixed(2)} \text{ juta ton}}`}</Tex>
