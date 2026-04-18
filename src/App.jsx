@@ -148,6 +148,30 @@ const LBS_HISTORY = [
 
 
 
+// Produksi padi bulanan nasional (juta ton GKG) — BPS BRS bulanan
+// Data 2023-2025 (2025 Jul-Des angka sementara)
+const MONTHLY_PROD = {
+  labels: ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Ags","Sep","Okt","Nov","Des"],
+  "2023": [1.82, 3.81, 9.13, 9.16, 5.27, 4.03, 3.51, 4.46, 3.66, 2.91, 3.56, 2.33],
+  "2024": [1.39, 2.32, 8.46, 9.34, 5.58, 4.55, 3.61, 4.54, 3.51, 2.62, 3.78, 2.00],
+  "2025": [2.16, 4.49, 12.82, 9.09, 4.98, 3.11, 4.81, 4.19, 3.80, 3.21, 3.35, 2.44],
+};
+
+// Ranking provinsi 2024 — BPS Angka Tetap per provinsi
+const PROV_RANK_2024 = [
+  { nama: "Jawa Timur",         p24: 9.27, p23: 9.71, luas24: 1.62 },
+  { nama: "Jawa Tengah",        p24: 8.89, p23: 8.80, luas24: 1.55 },
+  { nama: "Jawa Barat",         p24: 8.63, p23: 9.12, luas24: 1.61 },
+  { nama: "Sulawesi Selatan",   p24: 4.82, p23: 4.97, luas24: 0.95 },
+  { nama: "Sumatera Selatan",   p24: 2.91, p23: 2.79, luas24: 0.54 },
+  { nama: "Lampung",            p24: 2.45, p23: 2.62, luas24: 0.52 },
+  { nama: "Sumatera Utara",     p24: 2.04, p23: 2.09, luas24: 0.46 },
+  { nama: "Aceh",               p24: 1.79, p23: 1.82, luas24: 0.30 },
+  { nama: "NTB",                p24: 1.47, p23: 1.43, luas24: 0.29 },
+  { nama: "Banten",             p24: 1.46, p23: 1.52, luas24: 0.29 },
+];
+
+
 export default function App() {
   const [sb, setSb] = useState(false);
   const [dMode, setDMode] = useState("usda");
@@ -619,7 +643,7 @@ export default function App() {
             • <strong style={{ color: C.amber }}>Sep-Des (MT-III, kering)</strong>: panen kecil — 20-25%<br/><br/>
             Ini berarti <strong>risiko pangan terbesar di Januari-Februari</strong> (stok nasional terdepresi menunggu panen Maret). Kalau panen Maret gagal (hama, banjir, kekeringan), defisit langsung terasa.
           </Callout>
-        </Box>        </Box>
+        </Box>
 
         {/* ⑤ HISTORIS LAHAN SAWAH */}
         <Box title="⑤ Historis Lahan Sawah Nasional" icon="📉">
